@@ -50,7 +50,7 @@
   const isPhone = value => /^0[35789]\d{8}$/.test(value);
   const isViettelDemoNumber = value => /^(03[2-9]|086|096|097|098)/.test(value);
   function hero(){
-    return `<section class="hero">${assets.video?`<video src="${assets.video}" autoplay muted loop playsinline aria-hidden="true"></video>`:''}<div class="hero-copy"><span class="demo-mark">Đồ án UI/UX · Bản demo</span><h1>Hệ sinh thái tài chính số Viettel Money</h1><p>Nạp tiền, mua data và mã thẻ điện thoại ngay trên web.</p><a href="#services" id="hero-service" class="primary">Khám phá dịch vụ</a></div></section>`;
+    return `<section class="hero">${assets.video?`<video src="${assets.video}" poster="assets/home-poster.png" autoplay muted loop playsinline aria-hidden="true" style="filter:brightness(.58);pointer-events:none"></video>`:''}<div class="hero-copy"><span class="demo-mark">Đồ án UI/UX · Bản demo</span><h1>Hệ sinh thái tài chính số Viettel Money</h1><p>Nạp tiền, mua data và mã thẻ điện thoại ngay trên web.</p><a href="#services" id="hero-service" class="primary">Khám phá dịch vụ</a></div></section>`;
   }
   function drawShop(){
     return `<section id="services" class="section tint"><div class="wrap">${title(state.kind==='card'?'Mua mã thẻ điện thoại':'Nạp ngay nhận quà khủng','Chọn dịch vụ, kiểm tra đơn hàng và thanh toán mô phỏng.')} ${tabs()}
@@ -231,4 +231,4 @@
   menu.onclick=()=>menu.setAttribute('aria-expanded',String(navigation.classList.toggle('open')));
   window.addEventListener('hashchange',()=>{closeModal();render();});
   render();
-})({"img78120250512113620113":"assets/productMobile.png","img78120250512113620116":"assets/productShop.png","img78120250512113620114":"assets/productOnline.png","img78120250512113620115":"assets/productFinance.png","imgDigigiftQuaTangDienTu8004002":"assets/newsOne.png","imgDigigiftQuaTangDienTu8004003":"assets/newsTwo.png","imgDigigiftQuaTangDienTu8004004":"assets/newsThree.png","imgChangeYellowPartsToRedDe7578592K1":"assets/imgChangeYellowPartsToRedDe7578592K1.png","imgLayer21":"assets/imgLayer21.png","imgTransformShieldIconToGiftCbdfbea92K1":"assets/imgTransformShieldIconToGiftCbdfbea92K1.png"});
+})({"img78120250512113620113":"assets/productMobile.png","img78120250512113620116":"assets/productShop.png","img78120250512113620114":"assets/productOnline.png","img78120250512113620115":"assets/productFinance.png","imgDigigiftQuaTangDienTu8004002":"assets/newsOne.png","imgDigigiftQuaTangDienTu8004003":"assets/newsTwo.png","imgDigigiftQuaTangDienTu8004004":"assets/newsThree.png","imgChangeYellowPartsToRedDe7578592K1":"assets/imgChangeYellowPartsToRedDe7578592K1.png","imgLayer21":"assets/imgLayer21.png","imgTransformShieldIconToGiftCbdfbea92K1":"assets/imgTransformShieldIconToGiftCbdfbea92K1.png","video":"assets/home-video.mp4"});
