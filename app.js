@@ -233,11 +233,14 @@
       </div>
     </div>`).join('') || '<p class="muted">Chưa có phương thức thanh toán.</p>';
   }
+  function profileBreadcrumb(){
+    return `<nav class="saved-breadcrumb" aria-label="Đường dẫn"><a href="#home">Trang chủ</a><span aria-hidden="true">›</span><a href="#ho-so" ${state.route==='ho-so'?'aria-current="page"':''}>Hồ sơ</a></nav>`;
+  }
   function savedPaymentPage(){
     const navigation=Object.entries(profileRoutes).map(([route,label])=>`<a href="#${route}" ${route==='phuong-thuc'?'aria-current="page"':''}>${label}</a>`).join('');
     const groups=[['card','Thẻ tín dụng/ghi nợ'],['bank','Tài khoản ngân hàng']];
     return `<section class="saved-payment-page" aria-label="Phương thức thanh toán"><div class="wrap">
-      <div class="saved-breadcrumb"><a href="#home">Trang chủ</a><span aria-hidden="true"> › </span><a href="#ho-so">Hồ sơ</a></div>
+      ${profileBreadcrumb()}
       <div class="saved-payment-layout"><nav class="saved-payment-nav" aria-label="Hồ sơ">${navigation}</nav>
         <div>${groups.map(([type,label])=>`<section class="saved-payment-group"><header><h2>${label}</h2>${button('<span aria-hidden="true">＋</span> Thêm thẻ mới',`type="button" data-saved-add="${type}"`,'saved-add')}</header>
         ${savedPaymentRows(type)}</section>`).join('')}</div>
@@ -305,7 +308,7 @@
         ${button('Lưu thay đổi','type="submit" disabled')} <span class="muted" id="profile-status" role="status"></span></form>`;
     }
     const navigation=Object.entries(profileRoutes).map(([route,label])=>`<a href="#${route}" ${route===key?'aria-current="page"':''}>${label}</a>`).join('');
-    return `<section class="section"><div class="wrap">${crumb()}<div class="profile-layout"><nav class="box profile-nav" aria-label="Hồ sơ"><h2>Hồ sơ</h2>${navigation}${button('Đăng xuất','data-logout','link')}</nav><article class="box"><h1 class="inside">${profileRoutes[key]}</h1>${content}</article></div></div></section>`;
+    return `<section class="section"><div class="wrap">${profileBreadcrumb()}<div class="profile-layout"><nav class="box profile-nav" aria-label="Hồ sơ"><h2>Hồ sơ</h2>${navigation}${button('Đăng xuất','data-logout','link')}</nav><article class="box"><h1 class="inside">${profileRoutes[key]}</h1>${content}</article></div></div></section>`;
   }
   function closeModal(){ if(modal.open) modal.close(); }
   function popup(heading,body){
