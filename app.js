@@ -48,7 +48,7 @@
   const select = (text, name, options) => `<label class="field">${text}<select name="${name}" required>${options}</select></label>`;
   const telecom = () => Object.entries(service).map(([id,title])=>anchor(title,id,'secondary')).join('');
   const tabs = () => `<nav class="tabs" aria-label="Dịch vụ thanh toán">${Object.entries(service).map(([id,label])=>`<a href="#${id}" ${id===state.kind?'aria-current="page"':''}>${label}</a>`).join('')}</nav>`;
-  const drawCards = items => `<div class="grid">${items.map(([heading,desc,image,route])=>`<article class="card">${image?`<img src="${image}" alt="" loading="lazy">`:''}<h3>${route?.startsWith('#')?`<a href="${route}">${heading}</a>`:heading}</h3><p>${desc}</p></article>`).join('')}</div>`;
+  const drawCards = (items, variant='') => `<div class="grid">${items.map(([heading,desc,image,route])=>`<article class="card ${variant}">${image?`<img src="${image}" alt="" loading="lazy">`:''}<h3>${route?.startsWith('#')?`<a href="${route}">${heading}</a>`:heading}</h3><p>${desc}</p></article>`).join('')}</div>`;
   const title = (heading,subtitle='') => `<div class="title"><h2>${heading}</h2>${subtitle?`<p>${subtitle}</p>`:''}</div>`;
   const options = (name, choices, chosen, cls='') => `<div class="choices ${cls}">${choices.map(([value,label,description])=>`<label class="option"><input type="radio" name="${name}" value="${value}" ${String(chosen)===String(value)?'checked':''}><span>${label}${description?`<small>${description}</small>`:''}</span></label>`).join('')}</div>`;
   const fee = (amount,method) => method==='international' ? 2000+Math.round(amount*.02) : 0;
@@ -71,7 +71,7 @@
     return `<section id="services" class="section tint"><div class="wrap">${title(state.kind==='card'?'Mua mã thẻ điện thoại':'Nạp ngay nhận quà khủng','Nhập số điện thoại, chọn mệnh giá, kiểm tra và thanh toán ngay. Không cần đăng nhập tài khoản.')} ${tabs()}
     <form id="shop" class="layout" novalidate><section class="box"><h2>Nhập thông tin</h2>
     ${state.kind==='card'?'<p class="notice">Mã thẻ Viettel hiển thị sau khi thanh toán.</p>':`${state.kind==='data'?'<p class="notice">Gói data dành cho thuê bao Viettel.</p>':''}${field('Số điện thoại *','phone',`type="tel" inputmode="numeric" placeholder="Nhập số điện thoại mẫu" value="${safe(state.phone)}" aria-describedby="phone-error" maxlength="14" autocomplete="off"`)}<p id="phone-error" class="error" role="status"></p>`}
-    <fieldset class="choice-set"><legend>${state.kind==='data'?'Chọn gói cước':'Chọn mệnh giá'} *</legend>${options('amount',state.kind==='data'?Object.entries(packs).map(([id,label])=>[Number(id)*1000,label,money(Number(id)*1000)]):[10000,20000,50000,100000,200000,500000].map(n=>[n,money(n)]),state.amount)}</fieldset>
+    <fieldset class="choice-set"><legend>${state.kind==='data'?'Chọn gói cước':'Chọn mệnh giá'} *</legend>${options('amount',state.kind==='data'?Object.entries(packs).map(([id,label])=>[Number(id)*1000,label,money(Number(id)*1000)]):[10000,20000,50000,100000,200000,500000].map(n=>[n,money(n)]),state.amount,state.kind==='data'?'data-options':'denominations')}</fieldset>
     <fieldset class="choice-set"><legend>Phương thức thanh toán *</legend>${options('method',Object.entries(methods).map(([id,label])=>[id,label,paymentText[id]]),state.method,'methods')}</fieldset>
     ${state.signed?'<p class="muted">Bạn đang sử dụng tài khoản demo.</p>':`<p>Đăng nhập để xem ưu đãi. ${button('Đăng nhập','type="button" data-login','link')}</p>`}</section>
     <aside class="box"><h2>Thông tin đơn hàng</h2>${row('Dịch vụ',service[state.kind])}${state.kind==='card'?'':row('Số điện thoại','<span id="summary-phone">—</span>')}${row('Mệnh giá','<span id="summary-amount"></span>')}${row('Phí giao dịch','<span id="summary-fee"></span>')}${row('Tổng thanh toán','<span id="summary-total"></span>','total')}${button('Thanh toán','type="submit"','primary full')}</aside>
@@ -130,9 +130,9 @@
     </div></section>`;
   }
   function sections(){
-    return `<section class="section"><div class="wrap">${title('Sản phẩm dịch vụ đa dạng')}${drawCards(productCards)}<p class="center">${anchor('Xem tất cả','san-pham')}</p></div></section>
+    return `<section class="section"><div class="wrap">${title('Sản phẩm dịch vụ đa dạng')}${drawCards(productCards,'product-card')}<p class="center">${anchor('Xem tất cả','san-pham')}</p></div></section>
     ${appGuide()}
-    <section class="section"><div class="wrap">${title('Tin tức khuyến mãi')}${drawCards(news)}<p class="center">${anchor('Xem tất cả','tin-tuc')}</p></div></section>
+    <section class="section"><div class="wrap">${title('Tin tức khuyến mãi')}${drawCards(news,'news-card')}<p class="center">${anchor('Xem tất cả','tin-tuc')}</p></div></section>
     <section class="section tint"><div class="wrap">${title('Bảo mật và an toàn')}${drawCards([['Đa dạng tiện ích','',assets.imgChangeYellowPartsToRedDe7578592K1],['An toàn tuyệt đối','',assets.imgLayer21],['Ưu đãi ngập tràn','',assets.imgTransformShieldIconToGiftCbdfbea92K1]])}</div></section>`;
   }
   const crumb = (target='home',label='Trang chủ') => `<a href="#${target}" class="crumb">‹ ${label}</a>`;

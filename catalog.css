@@ -285,3 +285,18 @@
   :where(.catalog-card, .product-cases article, .product-pair summary, .catalog-service-tabs a,
     .catalog-service-grid > *, .catalog-security article, .catalog-news-tabs button) { transition: none; }
 }
+
+/* The library's product and news hover variants use the same dark surface. */
+@media (hover: hover) {
+  :is(.product-pair .catalog-card, .news-tile):hover {
+    background-color: var(--component-dark);
+    border-color: var(--component-border);
+    box-shadow: var(--component-shadow);
+    color: var(--component-white);
+  }
+  .product-pair .catalog-card:hover p,
+  .news-tile:hover :is(.news-meta,time) { color: var(--component-grey); }
+  .news-tile:hover small { color: var(--component-dark); }
+  .product-pair .catalog-card:hover summary { color: var(--component-dark); }
+}
+.news-tile:active { transform: none; }

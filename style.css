@@ -219,3 +219,119 @@ button:disabled { background-color: #e1e1e1; color: #56595a; border-color: trans
   :where(button, a, .option, .card, summary) { transition: none; }
   :where(button, a, .option, .card, summary):active { transform: none !important; }
 }
+
+/* Components Library: Button, Card sản phẩm, Card tin tức, Price card and Payment methods. */
+:root {
+  --component-dark: #2c2f31;
+  --component-white: #fefefe;
+  --component-grey: #9e9fa0;
+  --component-border: #eaeaea;
+  --component-red-hover: #a90024;
+  --component-shadow: -2px 4px 5px #9191910d, -7px 17px 9px #9191910a;
+  --component-primary-shadow: 0 7px 16.711px #ff1e1e1c,
+    0 8px 8.935px #ff1e1e17, 0 6.65px 2.66px #ff1e1e0f;
+}
+.primary {
+  border-color: #9c9c9c80;
+  box-shadow: var(--component-primary-shadow);
+}
+.primary:not(:disabled):is(:hover,:active) {
+  background-color: var(--component-red-hover);
+  color: var(--component-white);
+}
+button.primary:disabled {
+  background-color: #bebfbf;
+  border-color: #9c9c9c80;
+  color: #fff;
+  box-shadow: var(--component-shadow);
+}
+.secondary {
+  background-color: #f0f0f04d;
+  border-color: #fefefe;
+  color: var(--component-dark);
+}
+.secondary:is(:hover,:active) {
+  background-color: #d0bbbb4d;
+  color: #56595a;
+}
+.primary:active, .secondary:active { transform: none; }
+
+.product-card, .news-card {
+  border-color: var(--component-border);
+  box-shadow: var(--component-shadow);
+}
+.product-card { background-color: var(--component-white); }
+.product-card h3, .news-card h3 { transition: color var(--interaction-duration); }
+.product-card p, .news-card p { transition: color var(--interaction-duration); }
+@media (hover: hover) {
+  :is(.product-card,.news-card):hover {
+    background-color: var(--component-dark);
+    color: var(--component-white);
+    border-color: var(--component-border);
+    box-shadow: var(--component-shadow);
+  }
+  :is(.product-card,.news-card):hover p { color: var(--component-grey); }
+}
+.product-card:has(a):active { transform: none; }
+.denominations .option { border-color: #bebfbf; color: #56595a; }
+.denominations .option:has(input:checked),
+.denominations .option:active {
+  background-color: #fff;
+  border-color: var(--red);
+  color: var(--red);
+  transform: none;
+}
+@media (hover: hover) {
+  .denominations .option:hover {
+    background-color: #fff2f4;
+    border-color: var(--red);
+    color: var(--red);
+    box-shadow: none;
+  }
+}
+.methods .option,
+.methods .option:has(input:checked),
+.methods .option:active {
+  background-color: #fff;
+  color: #101828;
+  border-radius: 16px;
+  box-shadow: 0 0 1.55px #0000001c;
+  transform: none;
+}
+.methods .option { border-color: var(--component-border); }
+.methods .option:has(input:checked) { border-color: var(--red); }
+@media (hover: hover) {
+  .methods .option:hover, .methods .option:has(input:checked):hover { border-color: var(--red); }
+}
+.methods .option input[type=radio] {
+  top: 11px;
+  right: 9px;
+  appearance: none;
+  border: 1.5px solid var(--red);
+  border-radius: 50%;
+  background-color: #fff;
+}
+.methods .option input[type=radio]:checked {
+  background-image: radial-gradient(circle, var(--red) 0 5px, transparent 5.5px);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.product-card,.news-card) :is(h3,p) { transition: none; }
+}
+.data-options .option {
+  background-color: var(--component-white);
+  border-color: var(--component-border);
+}
+.data-options .option:has(input:checked) {
+  border-color: var(--red);
+  color: var(--red);
+}
+@media (hover: hover) {
+  .data-options .option:hover, .data-options .option:has(input:checked):hover {
+    background-color: var(--component-dark);
+    color: var(--component-white);
+    box-shadow: var(--component-shadow);
+  }
+  .data-options .option:hover small { color: var(--component-grey); }
+}
+.methods .option > span { font-size: 14px; font-weight: 700; }
+.methods .option small { font-size: 12px; font-weight: 300; }
