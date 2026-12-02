@@ -179,3 +179,43 @@ footer details[open] summary span::before { content: "⌃"; }
 @media (max-width: 620px) {
   .hero { width: calc(100% - 16px); }
 }
+
+/* Interactive states shared across the demo. */
+:root {
+  --interaction-duration: 150ms;
+  --hover-surface: #fff3f6;
+  --pressed-surface: #ffe3ea;
+  --hover-border: #ee718b;
+  --focus-ring: #ad0030;
+}
+:is(button, a, summary, input, select):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+:where(button, .primary, .secondary, .tabs a, .card, .option, .hero-promos a, summary) {
+  transition: background-color var(--interaction-duration), color var(--interaction-duration),
+    border-color var(--interaction-duration), box-shadow var(--interaction-duration),
+    transform var(--interaction-duration);
+}
+.primary:active { background-color: #ae0026; }
+.secondary:active, .tabs a:not([aria-current]):active { background-color: var(--pressed-surface); }
+.guide-tab:not([aria-pressed=true]):active { background-color: var(--pressed-surface); }
+.guide-tab[aria-pressed=true]:active, .tabs a[aria-current]:active { background-color: #ae0026; }
+:where(.primary, .secondary, .guide-tab, .tabs a, .close, .menu):not(:disabled):active { transform: scale(.98); }
+button:disabled { background-color: #e1e1e1; color: #56595a; border-color: transparent; cursor: default; }
+.link:active { color: #920022; }
+.option:focus-within { border-color: var(--focus-ring); }
+.option:active, .option:has(input:checked):active { background-color: var(--pressed-surface); }
+.option:has(input:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+@media (hover: hover) {
+  .card:hover { border-color: var(--hover-border); }
+  .option:has(input:checked):hover { border-color: var(--hover-border); }
+  .guide-tab:not([aria-pressed=true]):hover, .tabs a:not([aria-current]):hover,
+  .close:hover, .menu:hover { background-color: var(--hover-surface); }
+  .link:hover { color: #ad0030; }
+  .hero-promos a:hover { box-shadow: 0 0 0 2px #ee0033; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button, a, .option, .card, summary) { transition: none; }
+  :where(button, a, .option, .card, summary):active { transform: none !important; }
+}

@@ -253,3 +253,35 @@
   .intro-stats span { font-size: 11px; }
   .intro-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+:where(.catalog-card, .product-cases article, .product-pair summary, .catalog-service-tabs a,
+  .catalog-service-grid > *, .catalog-security article, .catalog-news-tabs button) {
+  transition: background-color var(--interaction-duration), color var(--interaction-duration),
+    border-color var(--interaction-duration), box-shadow var(--interaction-duration),
+    transform var(--interaction-duration);
+}
+.catalog-card:focus-visible, .catalog-card:focus-within, .product-cases article:focus-within {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+@media (hover: hover) {
+  .catalog-card:hover, .product-cases article:hover, .catalog-security article:hover {
+    box-shadow: var(--shadow);
+  }
+  .catalog-card:hover, .catalog-security article:hover { border-color: var(--hover-border); }
+  .product-pair summary:hover, .catalog-news-tabs button[aria-pressed=false]:hover {
+    background-color: var(--hover-surface);
+  }
+  .catalog-news-tabs button[aria-pressed=true]:hover { background-color: #ce002d; }
+  .catalog-service-tabs a:hover { color: var(--red); }
+  .product-cases article a:hover { color: #ad0030; }
+}
+.news-tile:active, .catalog-service-tabs a:active, .catalog-news-tabs button:active,
+.product-cases article a:active, .product-pair summary:active { transform: scale(.98); }
+.catalog-news-tabs button[aria-pressed=false]:active, .product-pair summary:active {
+  background-color: var(--pressed-surface);
+}
+.catalog-news-tabs button[aria-pressed=true]:active { background-color: #ae0026; }
+@media (prefers-reduced-motion: reduce) {
+  :where(.catalog-card, .product-cases article, .product-pair summary, .catalog-service-tabs a,
+    .catalog-service-grid > *, .catalog-security article, .catalog-news-tabs button) { transition: none; }
+}
