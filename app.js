@@ -9,7 +9,11 @@
   const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const service = {home:'Nạp tiền điện thoại',data:'Nạp data',card:'Mua mã thẻ điện thoại'};
   const methods = {wallet:'Quét mã QR Viettel Money',atm:'Thẻ ATM / Ngân hàng nội địa',international:'Thẻ quốc tế'};
-  const paymentText = {wallet:'Mô phỏng xác nhận từ ví Viettel Money',atm:'Tài khoản ngân hàng, VietQR hoặc thẻ ATM',international:'Visa, Mastercard, JCB · phí 2.000đ + 2%'};
+  const paymentText = {
+    wallet:['wallet.webp','Quét mã trực tiếp qua ví Viettel Money','Giảm đến 50% khi thanh toán từ 30k'],
+    atm:['atm.svg','Thanh toán qua tài khoản hoặc thẻ ngân hàng nội địa',''],
+    international:['international.svg','Thanh toán bằng thẻ Visa, Mastercard, JCB quốc tế','Phí 2.000đ + 2% giá trị giao dịch']
+  };
   const packs = {'30':'SD30 · 7GB / 7 ngày','70':'SD70 · 30GB / 30 ngày','110':'SD110 · 60GB / 30 ngày'};
   const productCards = [
     ['Di động','Nạp tiền điện thoại, data và mã thẻ.',assets.img78120250512113620113,'#vien-thong'],
@@ -36,7 +40,7 @@
     'tin-tuc':['Tin tức & Khuyến mại','Cập nhật thông tin và ưu đãi.'],
     'ho-tro':['Hỗ trợ','Hướng dẫn thao tác trên bản demo Viettel Money.']
   };
-  const state = {signed:false, route:'home',kind:'home', phone:'', amount:20000, method:'wallet', bankMode:'qr', order:null,result:null,records:[...sampleRecords], profile:{email:'',gender:'Nữ',birth:''}, newsFilter:'all', historyFilter:'all'};
+  const state = {signed:false, route:'home',kind:'home', phone:'', amount:null, method:'', bankMode:'qr', order:null,result:null,records:[...sampleRecords], profile:{email:'',gender:'Nữ',birth:''}, newsFilter:'all', historyFilter:'all'};
   const go = key => {
     if (location.hash === '#'+key) render();
     else location.hash = key;
@@ -51,6 +55,15 @@
   const drawCards = (items, variant='') => `<div class="grid">${items.map(([heading,desc,image,route])=>`<article class="card ${variant}">${image?`<img src="${image}" alt="" loading="lazy">`:''}<h3>${route?.startsWith('#')?`<a href="${route}">${heading}</a>`:heading}</h3><p>${desc}</p></article>`).join('')}</div>`;
   const title = (heading,subtitle='') => `<div class="title"><h2>${heading}</h2>${subtitle?`<p>${subtitle}</p>`:''}</div>`;
   const options = (name, choices, chosen, cls='') => `<div class="choices ${cls}">${choices.map(([value,label,description])=>`<label class="option"><input type="radio" name="${name}" value="${value}" ${String(chosen)===String(value)?'checked':''}><span>${label}${description?`<small>${description}</small>`:''}</span></label>`).join('')}</div>`;
+  function paymentChoices(){
+    return `<div class="choices methods">${Object.entries(methods).map(([id,label])=>{
+      const [icon,description,promo]=paymentText[id];
+      return `<label class="option"><input type="radio" name="method" value="${id}" ${state.method===id?'checked':''}>
+        <img class="payment-choice-icon" src="assets/profile/method-${icon}" alt="">
+        <span>${label}<small>${description}</small>${promo?`<small class="payment-choice-promo">${promo}</small>`:''}</span>
+      </label>`;
+    }).join('')}</div>`;
+  }
   const fee = (amount,method) => method==='international' ? 2000+Math.round(amount*.02) : 0;
   const currentTotal = () => state.amount+fee(state.amount,state.method);
   const isPhone = value => /^0[35789]\d{8}$/.test(value);
@@ -72,9 +85,9 @@
     <form id="shop" class="layout" novalidate><section class="box"><h2>Nhập thông tin</h2>
     ${state.kind==='card'?'<p class="notice">Mã thẻ Viettel hiển thị sau khi thanh toán.</p>':`${state.kind==='data'?'<p class="notice">Gói data dành cho thuê bao Viettel.</p>':''}${field('Số điện thoại *','phone',`type="tel" inputmode="numeric" placeholder="Nhập số điện thoại mẫu" value="${safe(state.phone)}" aria-describedby="phone-error" maxlength="14" autocomplete="off"`)}<p id="phone-error" class="error" role="status"></p>`}
     <fieldset class="choice-set"><legend>${state.kind==='data'?'Chọn gói cước':'Chọn mệnh giá'} *</legend>${options('amount',state.kind==='data'?Object.entries(packs).map(([id,label])=>[Number(id)*1000,label,money(Number(id)*1000)]):[10000,20000,50000,100000,200000,500000].map(n=>[n,money(n)]),state.amount,state.kind==='data'?'data-options':'denominations')}</fieldset>
-    <fieldset class="choice-set"><legend>Phương thức thanh toán *</legend>${options('method',Object.entries(methods).map(([id,label])=>[id,label,paymentText[id]]),state.method,'methods')}</fieldset>
+    <fieldset class="choice-set"><legend>Phương thức thanh toán *</legend>${paymentChoices()}</fieldset>
     ${state.signed?'<p class="muted">Bạn đang sử dụng tài khoản demo.</p>':`<p>Đăng nhập để xem ưu đãi. ${button('Đăng nhập','type="button" data-login','link')}</p>`}</section>
-    <aside class="box"><h2>Thông tin đơn hàng</h2>${row('Dịch vụ',service[state.kind])}${state.kind==='card'?'':row('Số điện thoại','<span id="summary-phone">—</span>')}${row('Mệnh giá','<span id="summary-amount"></span>')}${row('Phí giao dịch','<span id="summary-fee"></span>')}${row('Tổng thanh toán','<span id="summary-total"></span>','total')}${button('Thanh toán','type="submit"','primary full')}</aside>
+    <aside class="box"><h2>Thông tin đơn hàng</h2>${row('Dịch vụ',service[state.kind])}${state.kind==='card'?'':row('Số điện thoại','<span id="summary-phone">—</span>')}${row('Mệnh giá','<span id="summary-amount"></span>')}${row('Phí giao dịch','<span id="summary-fee"></span>')}${row('Tổng thanh toán','<span id="summary-total"></span>','total')}${button('Thanh toán','type="submit" disabled','primary full')}</aside>
     </form></div></section>`;
   }
   function bindShop(){
@@ -82,8 +95,10 @@
     if(!form) return;
     const phone = form.elements.phone;
     const error = document.querySelector('#phone-error');
+    const submit = form.querySelector('button[type=submit]');
     function summary(){
-      for(const [id,value] of [['summary-phone',state.phone||'—'],['summary-amount',money(state.amount)],['summary-fee',money(fee(state.amount,state.method))],['summary-total',money(currentTotal())]]){
+      submit.disabled=!state.amount||!state.method;
+      for(const [id,value] of [['summary-phone',state.phone||'—'],['summary-amount',state.amount?money(state.amount):'—'],['summary-fee',state.amount&&state.method?money(fee(state.amount,state.method)):'—'],['summary-total',state.amount&&state.method?money(currentTotal()):'—']]){
         const el=document.getElementById(id);
         if(el) el.textContent=value;
       }
@@ -95,12 +110,13 @@
     }
     form.addEventListener('input',event=>{
       if(event.target===phone){state.phone=phone.value.trim();showError('');}
-      state.amount=Number(form.elements.amount.value);
+      state.amount=Number(form.elements.amount.value)||null;
       state.method=form.elements.method.value;
       summary();
     });
     form.addEventListener('submit',event=>{
       event.preventDefault();
+      if(submit.disabled) return;
       if(phone && !isPhone(state.phone)){showError('Số điện thoại không hợp lệ. Vui lòng nhập lại.');phone.focus();return;}
       if(state.kind==='data'&&!isViettelDemoNumber(state.phone)){showError('Gói data chỉ áp dụng cho số Viettel mẫu. Thử 0980000000.');phone.focus();return;}
       state.order={kind:state.kind,phone:state.kind==='card'?'':state.phone,amount:state.amount,method:state.method,total:currentTotal()};
@@ -188,22 +204,97 @@
     'ho-so':'Thông tin cá nhân',
     'lich-su':'Lịch sử giao dịch',
     'phuong-thuc':'Phương thức thanh toán',
-    'bao-mat':'Mật khẩu và bảo mật'
+    'bao-mat':'Mật khẩu và bảo mật',
+    'chinh-sach':'Điều khoản và chính sách'
   };
+  const savedPayments = {
+    card: [
+      {id:'visa', name:'VISA', number:'7383', logo:'visa.webp', primary:true},
+      {id:'mastercard', name:'Mastercard', number:'6244', logo:'mastercard.webp', primary:false}
+    ],
+    bank: [{id:'vcb', name:'Vietcombank - NH TMCP NGOẠI THƯƠNG VIỆT NAM', number:'2241', logo:'bank.svg', primary:true}]
+  };
+  function savedPaymentRows(type){
+    const isBank=type==='bank';
+    return savedPayments[type].map(item=>`<div class="saved-payment-row">
+      <img class="saved-payment-logo" src="assets/profile/${item.logo}" alt="">
+      <div class="saved-payment-info ${isBank?'saved-bank-info':''}">
+        <div class="saved-payment-name"><b>${item.name}</b>
+          ${isBank?'<span class="saved-verified"><img src="assets/profile/verify.svg" alt=""> Đã xác minh</span>':''}
+          ${isBank&&item.primary?'<span class="saved-default">Mặc định</span>':''}
+        </div>
+        ${isBank?'<p>Họ và tên: <b>CAO NGUYEN TU QUYEN</b></p>':''}
+        <p>Số tài khoản: <b>****${item.number}</b></p>
+        ${isBank?'<p>Chi nhánh: <b>VCB Chi nhánh Lâm Đồng</b></p>':item.primary?'<span class="saved-default">Mặc định</span>':''}
+      </div>
+      <div class="saved-payment-actions">
+        ${button('Đặt làm thẻ mặc định',`type="button" data-saved-default="${type}:${item.id}" ${item.primary?'disabled':''}`,'saved-default-action')}
+        ${button('Xoá',`type="button" data-saved-remove="${type}:${item.id}" aria-label="Xoá ${item.name} kết thúc bằng ${item.number}"`,'link')}
+      </div>
+    </div>`).join('') || '<p class="muted">Chưa có phương thức thanh toán.</p>';
+  }
+  function savedPaymentPage(){
+    const navigation=Object.entries(profileRoutes).map(([route,label])=>`<a href="#${route}" ${route==='phuong-thuc'?'aria-current="page"':''}>${label}</a>`).join('');
+    const groups=[['card','Thẻ tín dụng/ghi nợ'],['bank','Tài khoản ngân hàng']];
+    return `<section class="saved-payment-page" aria-label="Phương thức thanh toán"><div class="wrap">
+      <div class="saved-breadcrumb"><a href="#home">Trang chủ</a><span aria-hidden="true"> › </span><a href="#ho-so">Hồ sơ</a></div>
+      <div class="saved-payment-layout"><nav class="saved-payment-nav" aria-label="Hồ sơ">${navigation}</nav>
+        <div>${groups.map(([type,label])=>`<section class="saved-payment-group"><header><h2>${label}</h2>${button('<span aria-hidden="true">＋</span> Thêm thẻ mới',`type="button" data-saved-add="${type}"`,'saved-add')}</header>
+        ${savedPaymentRows(type)}</section>`).join('')}</div>
+      </div>
+      <a href="#ho-tro" class="saved-assistant" aria-label="Hỗ trợ"><img src="assets/profile/assistant.webp" alt=""></a>
+    </div></section>`;
+  }
+  function editSavedPayment(target){
+    if(target.dataset.savedAdd){
+      const type=target.dataset.savedAdd;
+      const isBank=type==='bank';
+      popup(isBank?'Thêm tài khoản ngân hàng':'Thêm thẻ mới',`<p class="inside">Chọn dữ liệu mẫu để dùng trong phiên demo.</p><form id="add-saved-payment">
+        ${select(isBank?'Tài khoản ngân hàng mẫu':'Thẻ mẫu','sample',`<option value="">Chọn dữ liệu mẫu</option><option value="demo">${isBank?'Vietcombank':'Mastercard'} · ****0001</option>`)}
+        ${button('Thêm','type="submit"')}</form>`);
+      modal.querySelector('form').onsubmit=event=>{
+        event.preventDefault();
+        const items=savedPayments[type];
+        if(!items.some(item=>item.id==='sample')){
+          items.push({id:'sample',name:isBank?'Vietcombank':'Mastercard',number:'0001',logo:isBank?'bank.svg':'mastercard.webp',primary:!items.length});
+        }
+        closeModal();
+        render();
+      };
+      return;
+    }
+    const [type,id]=(target.dataset.savedDefault||target.dataset.savedRemove).split(':');
+    const items=savedPayments[type];
+    if(target.dataset.savedDefault){
+      items.forEach(item=>{item.primary=item.id===id;});
+      render();
+      return;
+    }
+    popup('Xoá phương thức thanh toán?',`<p class="inside">Phương thức sẽ được xoá khỏi danh sách trong phiên demo.</p>
+      <div class="actions">${button('Xoá','type="button" id="confirm-saved-remove"')}${button('Quay lại','type="button" data-continue','secondary')}</div>`);
+    modal.querySelector('#confirm-saved-remove').onclick=()=>{
+      const remaining=items.filter(item=>item.id!==id);
+      if(remaining.length&&!remaining.some(item=>item.primary)) remaining[0].primary=true;
+      savedPayments[type]=remaining;
+      closeModal();
+      render();
+    };
+  }
   function recordStatus(record){
     return record.success?'Hoàn thành':'Thất bại';
   }
   function profile(key){
     if(!state.signed) return `<section class="section"><div class="wrap flow box"><h2>Đăng nhập để truy cập</h2>${button('Đăng nhập','data-login')}</div></section>`;
+    if(key==='phuong-thuc') return savedPaymentPage();
     const records=state.records.filter(r=>state.historyFilter==='all'||(r.success?'success':'fail')===state.historyFilter);
     let content;
     if(key==='lich-su'){
       content=`<div class="filters">${[['all','Tất cả'],['success','Hoàn thành'],['fail','Thất bại'],['pending','Chờ giao dịch']].map(([id,label])=>button(label,`data-history="${id}" aria-pressed="${state.historyFilter===id}"`,state.historyFilter===id?'primary':'secondary')).join('')}</div>
         ${records.length?records.map(r=>`<article class="transaction"><span><b>${service[r.kind]}</b><br>${r.id}</span><b>${money(r.total)}</b><span>${recordStatus(r)}</span>${button('Xem chi tiết',`type="button" data-record="${r.id}"`,'link')}</article>`).join(''):'<p>Chưa có giao dịch trong bộ lọc này.</p>'}`;
-    }else if(key==='phuong-thuc'){
-      content=`<div class="notice">Các phương thức bên dưới được dùng trong bản demo.</div>${Object.values(methods).map(method=>row(method,'Mô phỏng')).join('')}`;
     }else if(key==='bao-mat'){
       content=`<p class="inside">Mật khẩu tài khoản demo</p>${button('Quên mật khẩu','type="button" data-security')}`;
+    }else if(key==='chinh-sach'){
+      content='<p>Dữ liệu nhập trong bản demo chỉ dùng trong phiên thử nghiệm.</p>';
     }else{
       const {email,gender,birth}=state.profile;
       content=`<p class="inside"><b>${demoName}</b> · Tài khoản demo</p><form id="profile-form">
@@ -211,7 +302,7 @@
         ${select('Giới tính','gender',['Nữ','Nam','Khác'].map(value=>`<option ${value===gender?'selected':''}>${value}</option>`).join(''))}
         ${field('Ngày tháng năm sinh mẫu','birth',`type="date" value="${safe(birth)}" ${birth?'disabled':''}`)}
         <p class="muted inside">Ngày tháng năm sinh được chỉnh sửa một lần trong phiên demo.</p>
-        ${button('Lưu thay đổi','type="submit"')} <span class="muted" id="profile-status" role="status"></span></form>`;
+        ${button('Lưu thay đổi','type="submit" disabled')} <span class="muted" id="profile-status" role="status"></span></form>`;
     }
     const navigation=Object.entries(profileRoutes).map(([route,label])=>`<a href="#${route}" ${route===key?'aria-current="page"':''}>${label}</a>`).join('');
     return `<section class="section"><div class="wrap">${crumb()}<div class="profile-layout"><nav class="box profile-nav" aria-label="Hồ sơ"><h2>Hồ sơ</h2>${navigation}${button('Đăng xuất','data-logout','link')}</nav><article class="box"><h1 class="inside">${profileRoutes[key]}</h1>${content}</article></div></div></section>`;
@@ -265,13 +356,17 @@
     document.body.classList.toggle('catalog-page',catalog);
     state.route=article||productDetail||Object.hasOwn(service,requested)||Object.hasOwn(pages,requested)||Object.hasOwn(profileRoutes,requested)||['thanh-toan','ket-qua'].includes(requested)?requested:'home';
     const key=state.route;
+    document.body.classList.toggle('saved-payment-active',key==='phuong-thuc'&&state.signed);
     if(previous!==key || !document.querySelector('#app > *')) {
       const footer=document.querySelector('#footer-links');
       footer.open=key==='home'||(catalog&&!(key==='gioi-thieu'&&state.signed));
       footer.querySelector('summary span').textContent=footer.open?'Thu gọn chân trang':'Mở rộng chân trang';
     }
     if(Object.hasOwn(service,key)){
-      if(state.kind!==key) state.amount=key==='data'?30000:20000;
+      if(state.kind!==key || (previous!==key && previous!=='thanh-toan' && key==='home')){
+        state.amount=null;
+        state.method='';
+      }
       state.kind=key;
       app.innerHTML=(key==='home'?hero():'')+drawShop()+(key==='home'?sections():'');
       bindShop();
@@ -293,16 +388,30 @@
     else if(Object.hasOwn(profileRoutes,key)){
       app.innerHTML=profile(key);
       const form=document.querySelector('#profile-form');
-      if(form) form.onsubmit=event=>{
-        event.preventDefault();
+      if(form){
         const {email,gender,birth}=form.elements;
-        state.profile={email:email.value,gender:gender.value,birth:state.profile.birth||birth.value};
-        if(state.profile.birth) birth.disabled=true;
-        document.querySelector('#profile-status').textContent='Đã lưu thay đổi';
-      };
+        const save=form.querySelector('button[type=submit]');
+        const status=document.querySelector('#profile-status');
+        function updateSave(){
+          const changed=email.value.trim()!==state.profile.email||gender.value!==state.profile.gender||birth.value!==state.profile.birth;
+          save.disabled=!changed||!form.checkValidity();
+        }
+        form.addEventListener('input',()=>{
+          status.textContent='';
+          updateSave();
+        });
+        form.addEventListener('submit',event=>{
+          event.preventDefault();
+          if(save.disabled) return;
+          state.profile={email:email.value.trim(),gender:gender.value,birth:state.profile.birth||birth.value};
+          if(state.profile.birth) birth.disabled=true;
+          updateSave();
+          status.textContent='Đã lưu thay đổi';
+        });
+      }
     }
     else app.innerHTML=drawPage(key);
-    account.innerHTML=state.signed?`<details class="account-pop"><summary>${demoName}</summary><div class="box"><a href="#ho-so">Hồ sơ cá nhân</a><a href="#lich-su">Lịch sử giao dịch</a>${button('Đăng xuất','data-logout','link')}</div></details>`:button('Đăng nhập','data-login','primary compact');
+    account.innerHTML=state.signed?`<details class="account-pop"><summary>${key==='phuong-thuc'?'<img class="saved-avatar" src="assets/profile/avatar.webp" alt="Tú Quyên">':demoName}</summary><div class="box"><a href="#ho-so">Hồ sơ cá nhân</a><a href="#lich-su">Lịch sử giao dịch</a>${button('Đăng xuất','data-logout','link')}</div></details>`:button('Đăng nhập','data-login','primary compact');
     for(const el of navigation.querySelectorAll('a')){
       if(el.hash==='#'+key||(key==='vien-thong'&&el.hash==='#dich-vu')||(productDetail&&el.hash==='#san-pham')) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current');
     }
@@ -328,6 +437,7 @@
       document.querySelector('#app-guide').outerHTML=appGuide(Number(target.dataset.guide));
       document.querySelector(`[data-guide="${target.dataset.guide}"]`).focus({preventScroll:true});
     }
+    if(target.dataset.savedAdd||target.dataset.savedDefault||target.dataset.savedRemove) editSavedPayment(target);
     if(target.dataset.bank){state.bankMode=target.dataset.bank;render();}
     if(target.dataset.news){
       state.newsFilter=target.dataset.news;
