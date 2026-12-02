@@ -22,14 +22,6 @@
     ['Nạp data cùng Viettel Money','Ưu đãi nạp data cho thuê bao Viettel.',assets.imgDigigiftQuaTangDienTu8004003,'uu-dai'],
     ['Dịch vụ số Viettel Money','Tìm hiểu thêm về các dịch vụ số.',assets.imgDigigiftQuaTangDienTu8004004,'tin']
   ];
-  const articles = [
-    ['Đầu tư chứng khoán với MB Securities: xu hướng năm 2026', 'Tài chính', 'tin'],
-    ['Viettel Pay: Giải pháp thanh toán số được tin dùng năm 2026', 'Viettel Money', 'tin'],
-    ['Viettel Money x Samsung: tận hưởng vô số ưu đãi và mở khoá các tiện ích nổi bật năm 2026', 'Tài chính', 'tin'],
-    ['Viettel Money đồng hành cùng phái đẹp ngày 20/10', 'Tài chính', 'uu-dai'],
-    ['Viettel Pay: Giải pháp thanh toán số được tin dùng năm 2026', 'Viettel Money', 'uu-dai'],
-    ['Ngân hàng số TPBank và các tiện ích nổi bật năm 2026', 'Tài chính', 'uu-dai']
-  ];
   const demoName = 'Tú Quyên';
   const sampleRecords = [
     {id:'VM-DEMO-03',kind:'data',total:70000,success:true},
@@ -146,15 +138,6 @@
   const crumb = (target='home',label='Trang chủ') => `<a href="#${target}" class="crumb">‹ ${label}</a>`;
   function drawPage(key){
     let content='';
-    if(key==='gioi-thieu'||key==='san-pham') content=drawCards(productCards);
-    if(key==='dich-vu'||key==='vien-thong') content=telecom()+`<p class="center">${anchor('Xem dịch vụ Viễn thông','vien-thong','secondary')}</p>`;
-    if(key==='tin-tuc'){
-      const filters=[['all','Tất cả'],['tin','Tin tức'],['uu-dai','Khuyến mại']];
-      content=`<div class="filters">${filters.map(([id,label])=>button(label,`data-news="${id}" aria-pressed="${state.newsFilter===id}"`,state.newsFilter===id?'primary':'secondary')).join('')}</div>`+['tin','uu-dai'].filter(category=>state.newsFilter==='all'||category===state.newsFilter).map(category=>{
-        const items=articles.flatMap(([heading,label,group],index)=>group===category?[[heading,label,`assets/article-${index+1}.webp`,`#bai-viet-${index+1}`]]:[]);
-        return `<section class="news-group"><h2>${category==='tin'?'Tin tức':'Khuyến mại'}</h2>${drawCards(items)}</section>`;
-      }).join('');
-    }
     if(key==='ho-tro') content=`<div class="box"><h2>Hướng dẫn demo</h2><details><summary>Nạp tiền và nạp data</summary><p>Dùng số điện thoại mẫu 0980000000. Nhập số ngắn hoặc sai định dạng để thử thông báo lỗi.</p></details><details><summary>Đăng nhập và thanh toán</summary><p>Chọn dữ liệu mẫu ngay trong hộp thoại. Dữ liệu chỉ dùng trong phiên demo.</p></details><div class="actions">${telecom()}</div></div>`;
     return `<section class="banner"><div class="wrap">${crumb()}<h1>${pages[key][0]}</h1><p>${pages[key][1]}</p></div></section><section class="section"><div class="wrap">${content}</div></section>`;
   }
@@ -276,12 +259,15 @@
   function render(){
     const previous=state.route;
     const requested=location.hash.slice(1);
-    const articleIndex=/^bai-viet-[1-6]$/.test(requested)?Number(requested.slice(-1))-1:-1;
-    state.route=articleIndex>=0||Object.hasOwn(service,requested)||Object.hasOwn(pages,requested)||Object.hasOwn(profileRoutes,requested)||['thanh-toan','ket-qua'].includes(requested)?requested:'home';
+    const article=demoCatalog.article(requested.replace(/^bai-viet-([1-6])$/,'bai-viet-0-$1'));
+    const productDetail=['qua-tang','cong-thanh-toan'].includes(requested);
+    const catalog=['gioi-thieu','san-pham','dich-vu','vien-thong','tin-tuc'].includes(requested)||productDetail;
+    document.body.classList.toggle('catalog-page',catalog);
+    state.route=article||productDetail||Object.hasOwn(service,requested)||Object.hasOwn(pages,requested)||Object.hasOwn(profileRoutes,requested)||['thanh-toan','ket-qua'].includes(requested)?requested:'home';
     const key=state.route;
     if(previous!==key || !document.querySelector('#app > *')) {
       const footer=document.querySelector('#footer-links');
-      footer.open=key==='home';
+      footer.open=key==='home'||(catalog&&!(key==='gioi-thieu'&&state.signed));
       footer.querySelector('summary span').textContent=footer.open?'Thu gọn chân trang':'Mở rộng chân trang';
     }
     if(Object.hasOwn(service,key)){
@@ -289,9 +275,16 @@
       state.kind=key;
       app.innerHTML=(key==='home'?hero():'')+drawShop()+(key==='home'?sections():'');
       bindShop();
-    }else if(articleIndex>=0){
-      const [heading,label]=articles[articleIndex];
-      app.innerHTML=`<section class="section"><article class="wrap flow">${crumb('tin-tuc','Tin tức & Khuyến mại')}<h1>${heading}</h1><p class="inside">${label}</p><img src="assets/article-${articleIndex+1}.webp" alt=""></article></section>`;
+    }else if(article){
+      app.innerHTML=article;
+    }else if(key==='gioi-thieu'){
+      app.innerHTML=demoCatalog.intro();
+    }else if(key==='san-pham'||productDetail){
+      app.innerHTML=demoCatalog.products();
+    }else if(key==='dich-vu'||key==='vien-thong'){
+      app.innerHTML=demoCatalog.services(key);
+    }else if(key==='tin-tuc'){
+      app.innerHTML=demoCatalog.news(state.newsFilter);
     }else if(key==='thanh-toan'){
       app.innerHTML=checkout();
       const payment=document.querySelector('#payment');
@@ -311,12 +304,13 @@
     else app.innerHTML=drawPage(key);
     account.innerHTML=state.signed?`<details class="account-pop"><summary>${demoName}</summary><div class="box"><a href="#ho-so">Hồ sơ cá nhân</a><a href="#lich-su">Lịch sử giao dịch</a>${button('Đăng xuất','data-logout','link')}</div></details>`:button('Đăng nhập','data-login','primary compact');
     for(const el of navigation.querySelectorAll('a')){
-      if(el.hash==='#'+key) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current');
+      if(el.hash==='#'+key||(key==='vien-thong'&&el.hash==='#dich-vu')||(productDetail&&el.hash==='#san-pham')) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current');
     }
     if(previous!==key){
       menu.setAttribute('aria-expanded','false');
       navigation.classList.remove('open');
-      window.scrollTo(0,0);
+      if(productDetail) document.getElementById(requested)?.scrollIntoView();
+      else window.scrollTo(0,0);
     }
   }
   document.addEventListener('click',event=>{
@@ -335,7 +329,11 @@
       document.querySelector(`[data-guide="${target.dataset.guide}"]`).focus({preventScroll:true});
     }
     if(target.dataset.bank){state.bankMode=target.dataset.bank;render();}
-    if(target.dataset.news){state.newsFilter=target.dataset.news;render();}
+    if(target.dataset.news){
+      state.newsFilter=target.dataset.news;
+      render();
+      document.querySelector(`[data-news="${state.newsFilter}"]`)?.focus({preventScroll:true});
+    }
     if(target.dataset.history){state.historyFilter=target.dataset.history;render();}
     if(target.hasAttribute('data-fail')) finish(false);
     if(target.hasAttribute('data-cancel')) popup('Hủy giao dịch?',`<p class="inside">Bạn có thể trở lại chọn dịch vụ hoặc giữ đơn hàng hiện tại.</p><div class="actions">${button('Hủy giao dịch','type="button" data-confirm-cancel','secondary')}${button('Tiếp tục thanh toán','type="button" data-continue')}</div>`);
