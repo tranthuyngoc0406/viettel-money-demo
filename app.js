@@ -302,7 +302,7 @@
       date.setDate(date.getDate()-r.days);
       return `<article class="history-card"><header><img src="assets/catalog/${r.kind==='data'?'wifi':r.kind==='card'?'card':'mobile'}.svg" alt=""><h2>${service[r.kind]}</h2>
         <span class="history-status ${historyState(r)}">◉ &nbsp;${recordStatus(r)}</span></header>
-      <dl><div><dt>Số điện thoại</dt><dd>${safe(r.phone||demoProfilePhone)}</dd><dt>Nhà mạng</dt><dd>${carrierLogo(r.carrier)}</dd></div>
+      <dl><div><dt>Số điện thoại</dt><dd>${safe(r.phone||'0980000000')}</dd><dt>Nhà mạng</dt><dd>${carrierLogo(r.carrier)}</dd></div>
         <div><dt>Mã giao dịch</dt><dd>${r.id}</dd><dt>Thời gian</dt><dd>${date.toLocaleDateString('vi-VN')}</dd></div></dl>
       <footer><details><summary><small>Tổng giá tiền:</small><b>${money(r.total)}</b></summary><p>Giá trị đơn hàng ${money(r.amount??r.total)}</p></details>
         ${button('Xem chi tiết ›',`type="button" data-record="${r.id}"`,'history-detail')}</footer></article>`;
@@ -352,7 +352,7 @@
     </div><p class="error" role="status"></p><p class="muted security-hint">Mật khẩu cũ demo: Demo1234</p>
     <div class="personal-save">${button('Lưu thay đổi','type="submit" disabled')}${button('Huỷ','type="reset"','secondary')}</div></form>`;
   }
-  const demoProfilePhone='0980000000';
+  const demoProfilePhone='0936886827';
   function personalProfile(){
     const {name,email,gender,birth,avatar}=state.profile;
     const photo=avatar?`<img src="${safe(avatar)}" alt="">`:`<span aria-hidden="true">${safe(name.trim().charAt(0))}</span>`;
@@ -597,7 +597,7 @@
         const send=recoveryForm.querySelector('[type=submit]');
         phone.oninput=()=>{phone.value=phone.value.replace(/[^0-9]/g,'');send.disabled=!isPhone(phone.value);};
         recoveryForm.onsubmit=event=>{event.preventDefault();if(send.disabled) return;
-          if(phone.value!==demoProfilePhone){recoveryForm.querySelector('.error').textContent='Dùng số tài khoản demo 0980000000.';return;}
+          if(phone.value!==demoProfilePhone){recoveryForm.querySelector('.error').textContent=`Dùng số tài khoản demo ${demoProfilePhone}.`;return;}
           recovery('otp',phone.value,true);};
       }
       const security=document.querySelector('#security-form');
