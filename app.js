@@ -295,7 +295,8 @@
       content=`<div class="filters">${[['all','Tất cả'],['success','Hoàn thành'],['fail','Thất bại'],['pending','Chờ giao dịch']].map(([id,label])=>button(label,`data-history="${id}" aria-pressed="${state.historyFilter===id}"`,state.historyFilter===id?'primary':'secondary')).join('')}</div>
         ${records.length?records.map(r=>`<article class="transaction"><span><b>${service[r.kind]}</b><br>${r.id}</span><b>${money(r.total)}</b><span>${recordStatus(r)}</span>${button('Xem chi tiết',`type="button" data-record="${r.id}"`,'link')}</article>`).join(''):'<p>Chưa có giao dịch trong bộ lọc này.</p>'}`;
     }else if(key==='bao-mat'){
-      content=`<p class="inside">Mật khẩu tài khoản demo</p>${button('Quên mật khẩu','type="button" data-security')}`;
+      content=`<form id="profile-recovery"><label class="field">Số điện thoại <input type="tel" name="phone" inputmode="numeric" maxlength="10" placeholder="Nhập số điện thoại của bạn"></label>
+        ${button('Nhận mã OTP','type="submit" disabled','link')}<p class="muted">Số điện thoại phải là số đã đăng ký tài khoản này của bạn.</p></form>`;
     }else if(key==='chinh-sach'){
       content='<p>Dữ liệu nhập trong bản demo chỉ dùng trong phiên thử nghiệm.</p>';
     }else{
@@ -312,9 +313,115 @@
   }
   function closeModal(){ if(modal.open) modal.close(); }
   function popup(heading,body){
+    clearInterval(otpTimer);
+    modal.classList.remove('recover-modal','recover-complete');
     modal.innerHTML=`<div class="modal-head"><h2>${heading}</h2><button type="button" class="close" aria-label="Đóng">×</button></div>${body}`;
     modal.querySelector('.close').onclick=closeModal;
     if(!modal.open) modal.showModal();
+  }
+  let otpTimer;
+  modal.addEventListener('close',()=>clearInterval(otpTimer));
+  function recovery(stage='phone',phone='',fromProfile=false){
+    clearInterval(otpTimer);
+    const titles={phone:'Quên mật khẩu',otp:'Nhập mã xác nhận',password:'Thiết lập mật khẩu',success:'Thiết lập mật khẩu thành công'};
+    const dismiss=()=>fromProfile?closeModal():login('password');
+    if(stage==='success'){
+      popup(titles.success,`<div class="recover-success"><span aria-hidden="true">✓</span><p>${titles.success}</p></div>${button('Đóng','type="button" data-recover-done','primary full')}`);
+      modal.classList.add('recover-modal','recover-complete');
+      modal.querySelector('[data-recover-done]').onclick=closeModal;
+      return;
+    }
+    const phoneInput=`<label class="field">Số điện thoại<div class="recover-input"><input name="phone" type="tel" inputmode="numeric" maxlength="10" placeholder="Nhập số điện thoại của bạn" value="${safe(phone)}"><button type="button" class="recover-clear" aria-label="Xoá số điện thoại">×</button></div></label>`;
+    const otpInput=`<p class="recover-copy">Quý khách vui lòng nhập mã OTP cho số điện thoại <b>${safe(phone)}</b>.</p>
+      <label class="recover-otp"><input name="code" aria-label="Mã OTP mô phỏng" inputmode="numeric" maxlength="4" autocomplete="off"><span aria-hidden="true">${'<i>●</i>'.repeat(4)}</span></label>
+      <button class="recover-resend" type="button" disabled>Gửi lại OTP <b></b></button>
+      <p class="recover-expiry"></p><p class="recover-demo">Mã OTP demo <b>1234</b></p>`;
+    const passwordField=(label,name)=>`<label class="field">${label}<div class="recover-input"><input name="${name}" type="password" placeholder="${label} mẫu" autocomplete="new-password">
+      <button type="button" class="recover-eye" aria-label="Hiện mật khẩu" aria-pressed="false"><img src="assets/profile/eye.svg" alt=""></button></div></label>`;
+    const rules=[['length','Mật khẩu ít nhất 8 ký tự'],['upper','Có chứa chữ hoa'],['lower','Có chứa chữ thường']];
+    const passwordInputs=`<p class="recover-copy">Số điện thoại <b>${safe(phone)}</b></p>${passwordField('Mật khẩu','password')}
+      <ul class="recover-rules">${rules.map(([id,label])=>`<li data-rule="${id}">${label}</li>`).join('')}</ul>
+      ${passwordField('Nhập lại mật khẩu','repeat')}`;
+    const fields=stage==='phone'?`<p class="recover-copy">Chọn tài khoản quý khách đã quên mật khẩu</p>${phoneInput}`:stage==='otp'?otpInput:passwordInputs;
+    const submitLabel={phone:'Tiếp tục',otp:'Xác nhận',password:'Hoàn thành'}[stage];
+    popup(titles[stage],`<button class="recover-back" type="button" aria-label="Quay lại">‹</button><form id="recovery-form">${fields}<p class="error" role="status"></p>
+      <div class="recover-actions">${stage==='phone'?'':button(stage==='otp'?'Hủy':'Bỏ qua','type="button" data-recover-cancel','secondary')}
+      ${button(submitLabel,'type="submit" disabled','primary full')}</div></form>`);
+    modal.classList.add('recover-modal');
+    modal.querySelector('.recover-back').onclick=()=>(stage==='phone'||(stage==='otp'&&fromProfile))?dismiss():recovery(stage==='otp'?'phone':'otp',phone,fromProfile);
+    modal.querySelector('[data-recover-cancel]')?.addEventListener('click',closeModal);
+    const form=modal.querySelector('form');
+    const submit=form.querySelector('[type=submit]');
+    const error=form.querySelector('.error');
+    let sentAt=Date.now();
+    function update(){
+      if(stage==='phone'){
+        const input=form.elements.phone;
+        input.value=input.value.replace(/[^0-9]/g,'');
+        submit.disabled=!isPhone(input.value);
+        form.querySelector('.recover-clear').hidden=!input.value;
+        input.classList.toggle('recover-valid',!submit.disabled);
+      }else if(stage==='otp'){
+        const input=form.elements.code;
+        input.value=input.value.replace(/[^0-9]/g,'');
+        form.querySelectorAll('.recover-otp i').forEach((slot,i)=>{slot.textContent=input.value[i]||'●';slot.classList.toggle('filled',i<input.value.length);});
+        submit.disabled=input.value.length!==4||Date.now()-sentAt>=270000;
+      }else{
+        const password=form.elements.password.value;
+        const passed={length:password.length>=8,upper:/[A-Z]/.test(password),lower:/[a-z]/.test(password)};
+        rules.forEach(([id])=>form.querySelector(`[data-rule=${id}]`).classList.toggle('passed',passed[id]));
+        submit.disabled=!Object.values(passed).every(Boolean)||form.elements.repeat.value!==password;
+      }
+    }
+    form.addEventListener('input',()=>{error.textContent='';update();});
+    form.querySelector('.recover-clear')?.addEventListener('click',()=>{form.elements.phone.value='';update();form.elements.phone.focus();});
+    for(const toggle of form.querySelectorAll('.recover-eye')) toggle.onclick=()=>{
+      const input=toggle.previousElementSibling;
+      const reveal=input.type==='password';
+      input.type=reveal?'text':'password';
+      toggle.setAttribute('aria-pressed',String(reveal));
+      toggle.setAttribute('aria-label',reveal?'Ẩn mật khẩu':'Hiện mật khẩu');
+    };
+    if(stage==='otp'){
+      const resend=form.querySelector('.recover-resend');
+      function tick(){
+        const elapsed=Math.floor((Date.now()-sentAt)/1000);
+        const left=Math.max(0,270-elapsed);
+        resend.disabled=elapsed<30;
+        resend.querySelector('b').textContent=resend.disabled?`(${30-elapsed}s)`:'';
+        form.querySelector('.recover-expiry').textContent=left?`OTP hết hạn sau ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`:'Mã OTP đã hết hạn';
+        if(!left) submit.disabled=true;
+      }
+      resend.onclick=()=>{sentAt=Date.now();form.elements.code.value='';error.textContent='';update();tick();form.elements.code.focus();};
+      tick();
+      otpTimer=setInterval(tick,1000);
+    }
+    update();
+    form.onsubmit=event=>{
+      event.preventDefault();
+      if(submit.disabled) return;
+      if(stage==='phone') return recovery('otp',form.elements.phone.value,fromProfile);
+      if(stage==='otp'){
+        if(form.elements.code.value!=='1234'){error.textContent='Mã OTP không chính xác. Vui lòng thử lại.';return;}
+        return recovery('password',phone,fromProfile);
+      }
+      recovery('success',phone,fromProfile);
+    };
+  }
+  function searchDemo(){
+    const entries=[['Trang chủ','home'],['Giới thiệu','gioi-thieu'],['Sản phẩm','san-pham'],['Dịch vụ','dich-vu'],['Viễn thông','vien-thong'],['Nạp tiền điện thoại','home'],['Nạp data','data'],['Mua mã thẻ điện thoại','card'],['Tin tức & Khuyến mại','tin-tuc'],...Object.entries(profileRoutes).map(([route,label])=>[label,route])];
+    const normalize=value=>value.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d');
+    popup('Tìm kiếm',`<label class="field">Tìm dịch vụ hoặc trang<input type="search" id="demo-search" placeholder="Nhập từ khóa" autofocus></label><div class="demo-search-results"></div>`);
+    const input=modal.querySelector('#demo-search');
+    const results=modal.querySelector('.demo-search-results');
+    function showResults(){
+      const matches=entries.filter(([label])=>normalize(label).includes(normalize(input.value.trim())));
+      results.innerHTML=matches.map(([label,route])=>`<a href="#${route}">${safe(label)}</a>`).join('')||'<p>Không tìm thấy kết quả.</p>';
+    }
+    input.oninput=showResults;
+    results.onclick=event=>{if(event.target.closest('a')) closeModal();};
+    showResults();
+    input.focus();
   }
   function login(mode='otp',stage='start'){
     const choices=[['otp','OTP'],['password','Mật khẩu'],['qr','QR']];
@@ -324,13 +431,12 @@
     let fields;
     if(mode==='qr') fields='<div class="simulator"><img class="login-qr" src="assets/login-qr-icon.svg" width="96" height="96" alt="Biểu tượng quét QR"></div><ol class="qr-steps"><li>Mở ứng dụng <b>Viettel Money</b> trên thiết bị di động.</li><li>Chọn biểu tượng <b>quét QR</b> ở phần dưới màn hình.</li><li>Đặt camera trước mã QR trên màn hình và đợi kết quả.</li></ol>';
     else if(stage==='verify') fields=sample('Mã OTP mẫu','credential');
-    else if(stage==='reset') fields=sample('Mật khẩu mới mẫu','credential');
     else if(mode==='password') fields=phone+sample('Mật khẩu mẫu','credential');
     else fields=phone;
-    popup(mode==='qr'?'Quét mã QR':mode==='recover'?'Quên mật khẩu':'Đăng nhập Viettel Money',`${modes}<form id="login-form">${fields}<p class="error" role="status"></p>${button(mode==='qr'?'Xác nhận quét QR mô phỏng':stage==='reset'?'Tạo mật khẩu mới':mode==='password'?'Đăng nhập':stage==='verify'?'Xác nhận OTP':'Tiếp tục','type="submit"','primary full')}${mode==='password'?`<p class="center">${button('Quên mật khẩu','type="button" data-recover','link')}</p>`:''}</form>`);
+    popup(mode==='qr'?'Quét mã QR':'Đăng nhập Viettel Money',`${modes}<form id="login-form">${fields}<p class="error" role="status"></p>${button(mode==='qr'?'Xác nhận quét QR mô phỏng':mode==='password'?'Đăng nhập':stage==='verify'?'Xác nhận OTP':'Tiếp tục','type="submit"','primary full')}${mode==='password'?`<p class="center">${button('Quên mật khẩu','type="button" data-recover','link')}</p>`:''}</form>`);
     for(const el of modal.querySelectorAll('[data-mode]')) el.onclick=()=>login(el.dataset.mode);
     const recover=modal.querySelector('[data-recover]');
-    if(recover) recover.onclick=()=>login('recover');
+    if(recover) recover.onclick=()=>recovery();
     modal.querySelector('form').onsubmit=event=>{
       event.preventDefault();
       const credential=event.currentTarget.elements.credential;
@@ -339,12 +445,6 @@
         return;
       }
       if(mode==='otp'&&stage==='start') return login(mode,'verify');
-      if(mode==='recover'&&stage==='start') return login(mode,'verify');
-      if(mode==='recover'&&stage==='verify') return login(mode,'reset');
-      if(mode==='recover'){
-        popup('Tạo mật khẩu thành công',button('Về đăng nhập','type="button" data-login','primary full'));
-        return;
-      }
       state.signed=true;
       closeModal();
       go('home');
@@ -390,6 +490,13 @@
     }else if(key==='ket-qua') app.innerHTML=result();
     else if(Object.hasOwn(profileRoutes,key)){
       app.innerHTML=profile(key);
+      const recoveryForm=document.querySelector('#profile-recovery');
+      if(recoveryForm){
+        const phone=recoveryForm.elements.phone;
+        const send=recoveryForm.querySelector('[type=submit]');
+        phone.oninput=()=>{phone.value=phone.value.replace(/[^0-9]/g,'');send.disabled=!isPhone(phone.value);};
+        recoveryForm.onsubmit=event=>{event.preventDefault();if(!send.disabled) recovery('otp',phone.value,true);};
+      }
       const form=document.querySelector('#profile-form');
       if(form){
         const {email,gender,birth}=form.elements;
@@ -414,7 +521,7 @@
       }
     }
     else app.innerHTML=drawPage(key);
-    account.innerHTML=state.signed?`<details class="account-pop"><summary aria-label="Menu tài khoản ${demoName}"><img class="account-avatar" src="assets/profile/avatar.webp" alt=""></summary><div class="box"><a href="#ho-so">Hồ sơ cá nhân</a><a href="#lich-su">Lịch sử giao dịch</a>${button('Đăng xuất','data-logout','link')}</div></details>`:button('Đăng nhập','data-login','primary compact');
+    account.innerHTML=state.signed?`<div class="signed-actions"><button type="button" class="header-search" aria-label="Tìm kiếm" data-search><img src="assets/profile/search.svg" alt=""></button><details class="account-pop"><summary aria-label="Menu tài khoản ${demoName}"><img class="account-avatar" src="assets/profile/avatar.webp" alt=""></summary><div class="box"><a href="#ho-so">Hồ sơ cá nhân</a><a href="#lich-su">Lịch sử giao dịch</a>${button('Đăng xuất','data-logout','link')}</div></details></div>`:button('Đăng nhập','data-login','primary compact');
     for(const el of navigation.querySelectorAll('a')){
       if(el.hash==='#'+key||(key==='vien-thong'&&el.hash==='#dich-vu')||(productDetail&&el.hash==='#san-pham')) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current');
     }
@@ -431,7 +538,7 @@
     if(target.hasAttribute('data-login')) login();
     if(target.hasAttribute('data-logout')){state.signed=false;go('home');}
     if(target.hasAttribute('data-retry')){state.result=null;go('thanh-toan');}
-    if(target.hasAttribute('data-security')) login('recover');
+    if(target.hasAttribute('data-search')) searchDemo();
     if(target.dataset.record){
       const record=state.records.find(item=>item.id===target.dataset.record);
       if(record) popup('Chi tiết giao dịch',row('Dịch vụ',service[record.kind])+row('Mã giao dịch',record.id)+row('Trạng thái',recordStatus(record))+(record.phone?row('Số điện thoại',safe(record.phone)):'')+row('Tổng thanh toán',money(record.total),'total'));
