@@ -40,7 +40,7 @@
     'tin-tuc':['Tin tức & Khuyến mại','Cập nhật thông tin và ưu đãi.'],
     'ho-tro':['Hỗ trợ','Hướng dẫn thao tác trên bản demo Viettel Money.']
   };
-  const state = {signed:false, route:'home',kind:'home', phone:'', amount:null, method:'', bankMode:'qr', order:null,result:null,records:[...sampleRecords], profile:{email:'',gender:'Nữ',birth:''}, newsFilter:'all', historyFilter:'all'};
+  const state = {signed:false, route:'home',kind:'home', phone:'', amount:null, method:'', bankMode:'qr', order:null,result:null,records:[...sampleRecords], profile:{name:demoName,email:'',gender:'',birth:'',avatar:'assets/profile/avatar.webp'}, newsFilter:'all', historyFilter:'all'};
   const go = key => {
     if (location.hash === '#'+key) render();
     else location.hash = key;
@@ -286,9 +286,35 @@
   function recordStatus(record){
     return record.success?'Hoàn thành':'Thất bại';
   }
+  const demoProfilePhone='0980000000';
+  function personalProfile(){
+    const {name,email,gender,birth,avatar}=state.profile;
+    const photo=avatar?`<img src="${safe(avatar)}" alt="">`:`<span aria-hidden="true">${safe(name.trim().charAt(0))}</span>`;
+    const navigation=Object.entries(profileRoutes).map(([route,label])=>`<a href="#${route}" ${route==='ho-so'?'aria-current="page"':''}>${label}</a>`).join('');
+    return `<section class="saved-payment-page personal-profile" aria-label="Thông tin cá nhân"><div class="wrap">${profileBreadcrumb()}
+      <div class="saved-payment-layout"><nav class="saved-payment-nav" aria-label="Hồ sơ">${navigation}</nav>
+      <div class="personal-layout"><aside class="personal-avatar">
+        <div class="personal-identity"><div class="personal-photo">${photo}</div><strong>${safe(name)}</strong></div>
+        <div class="personal-avatar-actions"><label class="personal-upload">⇧ &nbsp; Thay đổi avatar <input type="file" accept="image/png,image/jpeg"></label>
+        ${button('Xoá','type="button" data-remove-avatar','link')}</div>
+        <p class="muted">Chỉ hỗ trợ file .PNG, .JPEG.<br>Dung lượng dưới 10MB.</p>
+        <p class="error" id="avatar-error" role="status"></p></aside>
+      <form id="profile-form"><div class="personal-fields">
+        ${field('Họ và Tên <em>*</em>','name',`required maxlength="80" value="${safe(name)}"`)}
+        ${field('Số điện thoại <em>*</em>','phone',`type="tel" value="${demoProfilePhone}" disabled`)}
+        ${field('Email','email',`type="email" placeholder="Nhập email của bạn" value="${safe(email)}"`)}
+        <fieldset class="personal-gender"><legend>Giới tính</legend>${['Nữ','Nam','Khác'].map(value=>`<label><input type="radio" name="gender" value="${value}" ${value===gender?'checked':''}> ${value}</label>`).join('')}</fieldset>
+        ${field('Ngày tháng năm sinh','birth',`type="date" value="${safe(birth)}" ${birth?'disabled':''} aria-describedby="birth-note"`)}
+        <p class="personal-note" id="birth-note"><b>Lưu ý:</b> Ngày tháng năm sinh chỉ được chỉnh sửa một lần duy nhất.</p>
+      </div><div class="personal-save">${button('Lưu thay đổi','type="submit" disabled')} <span class="muted" id="profile-status" role="status"></span></div></form>
+      </div></div>
+      <a href="#ho-tro" class="saved-assistant" aria-label="Hỗ trợ"><img src="assets/profile/assistant.webp" alt=""></a>
+    </div></section>`;
+  }
   function profile(key){
     if(!state.signed) return `<section class="section"><div class="wrap flow box"><h2>Đăng nhập để truy cập</h2>${button('Đăng nhập','data-login')}</div></section>`;
     if(key==='phuong-thuc') return savedPaymentPage();
+    if(key==='ho-so') return personalProfile();
     const records=state.records.filter(r=>state.historyFilter==='all'||(r.success?'success':'fail')===state.historyFilter);
     let content;
     if(key==='lich-su'){
@@ -297,16 +323,8 @@
     }else if(key==='bao-mat'){
       content=`<form id="profile-recovery"><label class="field">Số điện thoại <input type="tel" name="phone" inputmode="numeric" maxlength="10" placeholder="Nhập số điện thoại của bạn"></label>
         ${button('Nhận mã OTP','type="submit" disabled','link')}<p class="muted">Số điện thoại phải là số đã đăng ký tài khoản này của bạn.</p></form>`;
-    }else if(key==='chinh-sach'){
-      content='<p>Dữ liệu nhập trong bản demo chỉ dùng trong phiên thử nghiệm.</p>';
     }else{
-      const {email,gender,birth}=state.profile;
-      content=`<p class="inside"><b>${demoName}</b> · Tài khoản demo</p><form id="profile-form">
-        ${field('Email mẫu','email',`type="email" placeholder="demo@example.com" value="${safe(email)}"`)}
-        ${select('Giới tính','gender',['Nữ','Nam','Khác'].map(value=>`<option ${value===gender?'selected':''}>${value}</option>`).join(''))}
-        ${field('Ngày tháng năm sinh mẫu','birth',`type="date" value="${safe(birth)}" ${birth?'disabled':''}`)}
-        <p class="muted inside">Ngày tháng năm sinh được chỉnh sửa một lần trong phiên demo.</p>
-        ${button('Lưu thay đổi','type="submit" disabled')} <span class="muted" id="profile-status" role="status"></span></form>`;
+      content='<p>Dữ liệu nhập trong bản demo chỉ dùng trong phiên thử nghiệm.</p>';
     }
     const navigation=Object.entries(profileRoutes).map(([route,label])=>`<a href="#${route}" ${route===key?'aria-current="page"':''}>${label}</a>`).join('');
     return `<section class="section"><div class="wrap">${profileBreadcrumb()}<div class="profile-layout"><nav class="box profile-nav" aria-label="Hồ sơ"><h2>Hồ sơ</h2>${navigation}${button('Đăng xuất','data-logout','link')}</nav><article class="box"><h1 class="inside">${profileRoutes[key]}</h1>${content}</article></div></div></section>`;
@@ -450,6 +468,25 @@
       go('home');
     };
   }
+  function renderAccount(){
+    const {name,avatar}=state.profile;
+    const photo=avatar?`<img class="account-avatar" src="${safe(avatar)}" alt="">`:`<span class="account-avatar account-initial">${safe(name.charAt(0))}</span>`;
+    account.innerHTML=state.signed?`<div class="signed-actions">
+      <button type="button" class="header-search" aria-label="Tìm kiếm" data-search><img src="assets/profile/search.svg" alt=""></button>
+      <details class="account-pop"><summary aria-label="Menu tài khoản ${safe(name)}">${photo}</summary><div class="box account-menu">
+      <div class="account-greeting"><b>Xin chào, ${safe(name)}</b><span>${demoProfilePhone}</span></div>
+      <a href="#bao-mat">Đổi mật khẩu</a><a href="#lich-su">Lịch sử giao dịch</a><a href="#ho-so">Quản lý tài khoản</a>
+      ${button('Đăng xuất','data-logout','link')}</div></details></div>`:button('Đăng nhập','data-login','primary compact');
+  }
+  function setProfileAvatar(url){
+    if(state.profile.avatar.startsWith('blob:')) URL.revokeObjectURL(state.profile.avatar);
+    state.profile.avatar=url;
+    const photo=document.querySelector('.personal-photo');
+    if(photo) photo.innerHTML=url?`<img src="${safe(url)}" alt="">`:`<span aria-hidden="true">${safe(state.profile.name.charAt(0))}</span>`;
+    const error=document.querySelector('#avatar-error');
+    if(error) error.textContent='';
+    renderAccount();
+  }
   function render(){
     const previous=state.route;
     const requested=location.hash.slice(1);
@@ -459,7 +496,7 @@
     document.body.classList.toggle('catalog-page',catalog);
     state.route=article||productDetail||Object.hasOwn(service,requested)||Object.hasOwn(pages,requested)||Object.hasOwn(profileRoutes,requested)||['thanh-toan','ket-qua'].includes(requested)?requested:'home';
     const key=state.route;
-    document.body.classList.toggle('saved-payment-active',key==='phuong-thuc'&&state.signed);
+    document.body.classList.toggle('saved-payment-active',['phuong-thuc','ho-so'].includes(key)&&state.signed);
     if(previous!==key || !document.querySelector('#app > *')) {
       const footer=document.querySelector('#footer-links');
       footer.open=key==='home'||(catalog&&!(key==='gioi-thieu'&&state.signed));
@@ -499,13 +536,31 @@
       }
       const form=document.querySelector('#profile-form');
       if(form){
-        const {email,gender,birth}=form.elements;
+        const {name,email,gender,birth}=form.elements;
         const save=form.querySelector('button[type=submit]');
         const status=document.querySelector('#profile-status');
         function updateSave(){
-          const changed=email.value.trim()!==state.profile.email||gender.value!==state.profile.gender||birth.value!==state.profile.birth;
-          save.disabled=!changed||!form.checkValidity();
+          const changed=name.value.trim()!==state.profile.name||email.value.trim()!==state.profile.email||gender.value!==state.profile.gender||birth.value!==state.profile.birth;
+          save.disabled=!changed||!name.value.trim()||!form.checkValidity();
         }
+        const uploader=document.querySelector('.personal-upload input');
+        uploader.onchange=()=>{
+          const file=uploader.files[0];
+          if(!file) return;
+          if(!['image/png','image/jpeg'].includes(file.type)||file.size>=10*1024*1024){
+            document.querySelector('#avatar-error').textContent='Chọn ảnh PNG hoặc JPEG dưới 10 MB.';
+            return;
+          }
+          const url=URL.createObjectURL(file);
+          const image=new Image();
+          image.onload=()=>{if(form.isConnected) setProfileAvatar(url);else URL.revokeObjectURL(url);};
+          image.onerror=()=>{
+            URL.revokeObjectURL(url);
+            const error=document.querySelector('#avatar-error');
+            if(error) error.textContent='Không thể mở ảnh này.';
+          };
+          image.src=url;
+        };
         form.addEventListener('input',()=>{
           status.textContent='';
           updateSave();
@@ -513,7 +568,9 @@
         form.addEventListener('submit',event=>{
           event.preventDefault();
           if(save.disabled) return;
-          state.profile={email:email.value.trim(),gender:gender.value,birth:state.profile.birth||birth.value};
+          state.profile={...state.profile,name:name.value.trim(),email:email.value.trim(),gender:gender.value,birth:state.profile.birth||birth.value};
+          document.querySelector('.personal-identity strong').textContent=state.profile.name;
+          renderAccount();
           if(state.profile.birth) birth.disabled=true;
           updateSave();
           status.textContent='Đã lưu thay đổi';
@@ -521,7 +578,7 @@
       }
     }
     else app.innerHTML=drawPage(key);
-    account.innerHTML=state.signed?`<div class="signed-actions"><button type="button" class="header-search" aria-label="Tìm kiếm" data-search><img src="assets/profile/search.svg" alt=""></button><details class="account-pop"><summary aria-label="Menu tài khoản ${demoName}"><img class="account-avatar" src="assets/profile/avatar.webp" alt=""></summary><div class="box"><a href="#ho-so">Hồ sơ cá nhân</a><a href="#lich-su">Lịch sử giao dịch</a>${button('Đăng xuất','data-logout','link')}</div></details></div>`:button('Đăng nhập','data-login','primary compact');
+    renderAccount();
     for(const el of navigation.querySelectorAll('a')){
       if(el.hash==='#'+key||(key==='vien-thong'&&el.hash==='#dich-vu')||(productDetail&&el.hash==='#san-pham')) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current');
     }
@@ -538,6 +595,7 @@
     if(target.hasAttribute('data-login')) login();
     if(target.hasAttribute('data-logout')){state.signed=false;go('home');}
     if(target.hasAttribute('data-retry')){state.result=null;go('thanh-toan');}
+    if(target.hasAttribute('data-remove-avatar')) setProfileAvatar('');
     if(target.hasAttribute('data-search')) searchDemo();
     if(target.dataset.record){
       const record=state.records.find(item=>item.id===target.dataset.record);
@@ -569,6 +627,9 @@
   document.querySelector('#footer-links').addEventListener('toggle',event=>{
     const footer=event.currentTarget;
     footer.querySelector('summary span').textContent=footer.open?'Thu gọn chân trang':'Mở rộng chân trang';
+  });
+  account.addEventListener('click',event=>{
+    if(event.target.closest('.account-menu a')) account.querySelector('details').open=false;
   });
   menu.onclick=()=>menu.setAttribute('aria-expanded',String(navigation.classList.toggle('open')));
   window.addEventListener('hashchange',()=>{closeModal();render();});
