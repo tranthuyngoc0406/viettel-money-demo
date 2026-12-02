@@ -488,3 +488,65 @@ button.primary:disabled {
   .personal-layout { grid-template-columns: 1fr; gap: 18px; }
   .personal-photo { flex-basis: 78px; width: 78px; height: 78px; }
 }
+
+.profile-subpage { padding-bottom: 55px; }
+.profile-subpage .profile-subcontent { min-height: 490px; }
+#security-form { width: min(100%,590px); }
+#security-form .field { margin-bottom: 22px; }
+#security-form .field:last-child { margin-bottom: 0; }
+#security-form .field:first-child { margin-bottom: 8px; }
+#security-form em, #profile-recovery em { color: var(--red); font-style: normal; }
+.security-forgot { display: inline-block; text-decoration: underline; font-size: 13px; margin-bottom: 28px; }
+.security-forgot:hover { color: var(--red); }
+.security-hint { margin-top: 8px; font-size: 12px; }
+#security-form .error { margin: 6px 0 0; }
+#profile-recovery .field { display: block; }
+#profile-recovery input { margin-top: 6px; }
+#profile-recovery .personal-note { flex-basis: 100%; max-width: 235px; margin-left: min(340px,30%); }
+#profile-recovery .error { flex-basis: 100%; margin: 9px 0 0; }
+.history-tabs { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
+.history-tab { border: 1px solid #bebfbf; background: #fefefe; color: #181a1b; border-radius: 12px; padding: 8px 13px; font-size: 14px; }
+.history-tab:hover,.history-tab[aria-pressed=true] { color: var(--red); border-color: #eaeaea; box-shadow: var(--component-shadow); }
+.history-cards { display: grid; gap: 19px; }
+.history-card { border: 1px solid #eaeaea; border-radius: 20px; background: #fefefe; padding: 20px 26px 20px 35px; }
+.history-card header { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #eaeaea; }
+.history-card header img { width: 42px; height: 46px; object-fit: contain; }
+.history-card h2 { font-size: 16px; }
+.history-status { margin-left: auto; color: #008238; font-size: 14px; text-align: right; }
+.history-status.fail { color: #cc002a; }
+.history-status.pending { color: #966000; }
+.history-card dl { display: flex; flex-wrap: wrap; gap: 12px 72px; margin: 18px 0 14px; padding-left: 8px; }
+.history-card dt,.history-card small { font-size: 12px; color: #65696d; }
+.history-card dd { margin: 3px 0 8px; font-size: 14px; }
+.carrier-logo { width: 76px; height: 20px; object-fit: contain; }
+.history-card footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; border-top: 1px solid #eaeaea; background: transparent; color: #181a1b; padding: 12px 0 0 8px; }
+.history-card summary { display: block; padding: 0; }
+.history-card summary b { display: block; margin-top: 5px; font-size: 22px; color: var(--red); }
+.history-card summary b::after { content: "⌄"; margin-left: 12px; font-size: 16px; color: #181a1b; }
+.history-card footer p { color: #56595a; }
+.history-detail { border: 0; padding: 4px 0; background: transparent; font-size: 13px; }
+.history-detail:hover { color: var(--red); }
+.history-filter-form fieldset { border: 0; padding: 0; margin: 0 0 18px; display: flex; flex-wrap: wrap; gap: 9px 13px; }
+.history-filter-form fieldset.history-times { flex-direction: column; }
+.history-filter-form legend,.history-range { font-size: 14px; font-weight: 700; margin-bottom: 9px; }
+.history-filter-form fieldset label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.history-carriers label { flex: 0 0 auto; padding: 5px; border: 1px solid #eaeaea; border-radius: 18px; }
+.history-carriers .carrier-logo { width: 46px; height: 18px; }
+.history-range { display: grid; gap: 8px; margin-bottom: 18px; }
+.history-range output { font-weight: 400; }
+.history-range input { accent-color: #52a7cc; }
+@media(max-width:620px){
+  .history-card { padding: 14px; }
+  .history-card dl { gap: 5px 20px; }
+  .history-tabs { gap: 7px; }
+  .history-tab { padding: 6px 8px; }
+}
+.history-modal { width: min(675px,calc(100% - 28px)); }
+.history-modal .modal-head { justify-content: center; position: relative; }
+.history-modal .modal-head h2 { font-size: 20px; }
+.history-modal .close { position: absolute; right: 0; background: transparent; }
+.history-modal .history-carriers { gap: 11px; }
+.history-modal .history-carriers label { padding: 6px 9px; }
+.history-modal .history-filter-form .actions { justify-content: flex-end; }
+.history-modal .history-filter-form legend { margin-bottom: 14px; }
+.profile-subcontent:has(.history-cards) { max-width: 875px; }

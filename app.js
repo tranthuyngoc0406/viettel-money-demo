@@ -28,9 +28,12 @@
   ];
   const demoName = 'Tú Quyên';
   const sampleRecords = [
-    {id:'VM-DEMO-03',kind:'data',total:70000,success:true},
-    {id:'VM-DEMO-02',kind:'home',total:50000,success:false},
-    {id:'VM-DEMO-01',kind:'home',total:20000,success:true}
+    {id:'VM-DEMO-01',kind:'home',total:20000,success:true,carrier:'viettel',days:0,promo:false},
+    {id:'VM-DEMO-02',kind:'home',total:20000,success:true,carrier:'vinaphone',days:27,promo:false},
+    {id:'VM-DEMO-03',kind:'data',total:70000,success:true,carrier:'viettel',days:5,promo:true},
+    {id:'VM-DEMO-04',kind:'home',total:50000,success:false,carrier:'mobifone',days:2,promo:false},
+    {id:'VM-DEMO-05',kind:'home',total:20000,success:null,carrier:'viettel',days:1,promo:false},
+    {id:'VM-DEMO-06',kind:'data',total:30000,success:null,carrier:'viettel',days:3,promo:true}
   ];
   const pages = {
     'gioi-thieu':['Hệ sinh thái tài chính toàn diện','Khám phá Viettel Money và các tiện ích số hằng ngày.'],
@@ -40,7 +43,7 @@
     'tin-tuc':['Tin tức & Khuyến mại','Cập nhật thông tin và ưu đãi.'],
     'ho-tro':['Hỗ trợ','Hướng dẫn thao tác trên bản demo Viettel Money.']
   };
-  const state = {signed:false, route:'home',kind:'home', phone:'', amount:null, method:'', bankMode:'qr', order:null,result:null,records:[...sampleRecords], profile:{name:demoName,email:'',gender:'',birth:'',avatar:'assets/profile/avatar.webp'}, newsFilter:'all', historyFilter:'all'};
+  const state = {signed:false, route:'home',kind:'home', phone:'', amount:null, method:'', bankMode:'qr', order:null,result:null,records:[...sampleRecords], profile:{name:demoName,email:'',gender:'',birth:'',avatar:'assets/profile/avatar.webp'}, newsFilter:'all', historyFilter:'all', historyCriteria:{days:0,carriers:[],services:[],limit:0,promo:''}};
   const go = key => {
     if (location.hash === '#'+key) render();
     else location.hash = key;
@@ -190,7 +193,7 @@
   function finish(success){
     const order=state.order;
     if(!order || state.result) return;
-    state.result={...order,success,id:'VM-'+String(state.records.length+1).padStart(4,'0')};
+    state.result={...order,success,days:0,carrier:isViettelDemoNumber(order.phone)?'viettel':'',promo:false,id:'VM-'+String(state.records.length+1).padStart(4,'0')};
     if(state.signed) state.records.unshift(state.result);
     closeModal();
     go('ket-qua');
@@ -283,8 +286,71 @@
       render();
     };
   }
-  function recordStatus(record){
-    return record.success?'Hoàn thành':'Thất bại';
+  const historyStates={all:'Tất cả',success:'Hoàn thành',fail:'Thất bại',pending:'Chờ giao dịch'};
+  const carriers={viettel:'Viettel',vinaphone:'Vinaphone',mobifone:'MobiFone',wintel:'Wintel',itel:'iTel',gmobile:'Gmobile'};
+  const historyState=record=>record.success===null?'pending':record.success?'success':'fail';
+  const recordStatus=record=>historyStates[historyState(record)];
+  const carrierLogo=id=>id?`<img class="carrier-logo" src="assets/profile/${id}.webp" alt="${carriers[id]}">`:'—';
+  function historyCards(){
+    const f=state.historyCriteria;
+    const records=state.records.filter(r=>(state.historyFilter==='all'||historyState(r)===state.historyFilter)&&
+      (!f.days||r.days<f.days)&&(!f.carriers.length||f.carriers.includes(r.carrier))&&
+      (!f.services.length||f.services.includes(r.kind))&&(!f.limit||r.total<=f.limit)&&
+      (!f.promo||String(r.promo)===f.promo));
+    return records.map(r=>{
+      const date=new Date();
+      date.setDate(date.getDate()-r.days);
+      return `<article class="history-card"><header><img src="assets/catalog/${r.kind==='data'?'wifi':r.kind==='card'?'card':'mobile'}.svg" alt=""><h2>${service[r.kind]}</h2>
+        <span class="history-status ${historyState(r)}">◉ &nbsp;${recordStatus(r)}</span></header>
+      <dl><div><dt>Số điện thoại</dt><dd>${safe(r.phone||demoProfilePhone)}</dd><dt>Nhà mạng</dt><dd>${carrierLogo(r.carrier)}</dd></div>
+        <div><dt>Mã giao dịch</dt><dd>${r.id}</dd><dt>Thời gian</dt><dd>${date.toLocaleDateString('vi-VN')}</dd></div></dl>
+      <footer><details><summary><small>Tổng giá tiền:</small><b>${money(r.total)}</b></summary><p>Giá trị đơn hàng ${money(r.amount??r.total)}</p></details>
+        ${button('Xem chi tiết ›',`type="button" data-record="${r.id}"`,'history-detail')}</footer></article>`;
+    }).join('')||'<p class="muted">Chưa có giao dịch trong bộ lọc này.</p>';
+  }
+  function openHistoryFilters(){
+    const f=state.historyCriteria;
+    const check=(name,value,label,checked)=>`<label><input type="checkbox" name="${name}" value="${value}" ${checked?'checked':''}> ${label}</label>`;
+    popup('Tất cả bộ lọc',`<form class="history-filter-form">
+      <fieldset class="history-times"><legend>Thời gian giao dịch</legend>${[[1,'1 ngày trước'],[3,'3 ngày trước'],[7,'7 ngày trước'],[30,'1 tháng trước']].map(([n,label])=>check('days',n,label,n===f.days)).join('')}</fieldset>
+      <fieldset class="history-carriers"><legend>Nhà mạng</legend>${Object.keys(carriers).map(id=>check('carrier',id,carrierLogo(id),f.carriers.includes(id))).join('')}</fieldset>
+      <fieldset><legend>Dịch vụ</legend>${Object.entries(service).map(([id,label])=>check('service',id,label,f.services.includes(id))).join('')}</fieldset>
+      <label class="history-range">Giá tiền <output></output><input type="range" name="limit" min="0" max="500000" step="10000" value="${f.limit}"></label>
+      <fieldset><legend>Khuyến mãi</legend>${check('promo','true','Có',f.promo==='true')}${check('promo','false','Không',f.promo==='false')}</fieldset>
+      <div class="actions">${button('Đặt lại','type="button" data-reset-history','secondary')}${button('Áp dụng','type="submit"')}</div>
+    </form>`);
+    modal.classList.add('history-modal');
+    const form=modal.querySelector('form');
+    const update=()=>{const value=Number(form.elements.limit.value);form.querySelector('output').value=value?`0đ – ${money(value)}`:'Tất cả mức giá';};
+    form.oninput=event=>{
+      const input=event.target;
+      if(input.checked&&['days','promo'].includes(input.name)) for(const other of form.querySelectorAll(`[name=${input.name}]`)) if(other!==input) other.checked=false;
+      update();
+    };
+    form.querySelector('[data-reset-history]').onclick=()=>{for(const input of form.querySelectorAll('[type=checkbox]')) input.checked=false;form.elements.limit.value=0;update();};
+    form.onsubmit=event=>{
+      event.preventDefault();
+      const data=new FormData(form);
+      state.historyCriteria={days:Number(data.get('days')),carriers:data.getAll('carrier'),services:data.getAll('service'),limit:Number(data.get('limit')),promo:data.get('promo')||''};
+      closeModal();
+      render();
+      document.querySelector('[data-history-filters]')?.focus();
+    };
+    update();
+  }
+  function securityPage(forgot){
+    const passwordField=(label,name,placeholder)=>`<div class="field"><label for="security-${name}">${label} <em>*</em></label><div class="recover-input">
+      <input id="security-${name}" type="password" name="${name}" placeholder="${placeholder}" autocomplete="off" required>
+      <button type="button" class="recover-eye" aria-label="Hiện ${label.toLowerCase()}" aria-pressed="false"><img src="assets/profile/eye.svg" alt=""></button></div></div>`;
+    if(forgot) return `<form id="profile-recovery"><label class="field">Số điện thoại <em>*</em><input type="tel" name="phone" inputmode="numeric" maxlength="10" placeholder="Nhập số điện thoại của bạn"></label>
+      ${button('Nhận mã OTP','type="submit" disabled','link')}<p class="personal-note"><b>Lưu ý:</b> Số điện thoại phải là số đã đăng ký tài khoản này của bạn.</p><p class="error" role="status"></p></form>`;
+    return `<form id="security-form"><div class="personal-fields">
+      ${passwordField('Mật khẩu cũ','old','Nhập mật khẩu cũ của bạn')}
+      <a class="security-forgot" href="#bao-mat-quen">Quên mật khẩu?</a>
+      ${passwordField('Mật khẩu mới','password','Nhập mật khẩu mới')}
+      ${passwordField('Xác nhận mật khẩu mới','repeat','Nhập lại mật khẩu mới')}
+    </div><p class="error" role="status"></p><p class="muted security-hint">Mật khẩu cũ demo: Demo1234</p>
+    <div class="personal-save">${button('Lưu thay đổi','type="submit" disabled')}${button('Huỷ','type="reset"','secondary')}</div></form>`;
   }
   const demoProfilePhone='0980000000';
   function personalProfile(){
@@ -315,24 +381,22 @@
     if(!state.signed) return `<section class="section"><div class="wrap flow box"><h2>Đăng nhập để truy cập</h2>${button('Đăng nhập','data-login')}</div></section>`;
     if(key==='phuong-thuc') return savedPaymentPage();
     if(key==='ho-so') return personalProfile();
-    const records=state.records.filter(r=>state.historyFilter==='all'||(r.success?'success':'fail')===state.historyFilter);
+    const current=key==='bao-mat-quen'?'bao-mat':key;
+    const navigation=Object.entries(profileRoutes).map(([route,label])=>`<a href="#${route}" ${route===current?'aria-current="page"':''}>${label}</a>`).join('');
     let content;
     if(key==='lich-su'){
-      content=`<div class="filters">${[['all','Tất cả'],['success','Hoàn thành'],['fail','Thất bại'],['pending','Chờ giao dịch']].map(([id,label])=>button(label,`data-history="${id}" aria-pressed="${state.historyFilter===id}"`,state.historyFilter===id?'primary':'secondary')).join('')}</div>
-        ${records.length?records.map(r=>`<article class="transaction"><span><b>${service[r.kind]}</b><br>${r.id}</span><b>${money(r.total)}</b><span>${recordStatus(r)}</span>${button('Xem chi tiết',`type="button" data-record="${r.id}"`,'link')}</article>`).join(''):'<p>Chưa có giao dịch trong bộ lọc này.</p>'}`;
-    }else if(key==='bao-mat'){
-      content=`<form id="profile-recovery"><label class="field">Số điện thoại <input type="tel" name="phone" inputmode="numeric" maxlength="10" placeholder="Nhập số điện thoại của bạn"></label>
-        ${button('Nhận mã OTP','type="submit" disabled','link')}<p class="muted">Số điện thoại phải là số đã đăng ký tài khoản này của bạn.</p></form>`;
-    }else{
-      content='<p>Dữ liệu nhập trong bản demo chỉ dùng trong phiên thử nghiệm.</p>';
-    }
-    const navigation=Object.entries(profileRoutes).map(([route,label])=>`<a href="#${route}" ${route===key?'aria-current="page"':''}>${label}</a>`).join('');
-    return `<section class="section"><div class="wrap">${profileBreadcrumb()}<div class="profile-layout"><nav class="box profile-nav" aria-label="Hồ sơ"><h2>Hồ sơ</h2>${navigation}${button('Đăng xuất','data-logout','link')}</nav><article class="box"><h1 class="inside">${profileRoutes[key]}</h1>${content}</article></div></div></section>`;
+      content=`<div class="history-tabs">${button('☰ &nbsp; Lọc','type="button" data-history-filters','history-tab')}
+        ${Object.entries(historyStates).map(([id,label])=>button(label,`type="button" data-history="${id}" aria-pressed="${state.historyFilter===id}"`,'history-tab')).join('')}</div><div class="history-cards">${historyCards()}</div>`;
+    }else if(current==='bao-mat') content=securityPage(key==='bao-mat-quen');
+    else content='<p>Dữ liệu nhập trong bản demo chỉ dùng trong phiên thử nghiệm.</p>';
+    return `<section class="saved-payment-page profile-subpage"><div class="wrap">${profileBreadcrumb()}<div class="saved-payment-layout">
+      <nav class="saved-payment-nav" aria-label="Hồ sơ">${navigation}</nav><div class="profile-subcontent">${content}</div></div>
+      <a href="#ho-tro" class="saved-assistant" aria-label="Hỗ trợ"><img src="assets/profile/assistant.webp" alt=""></a></div></section>`;
   }
   function closeModal(){ if(modal.open) modal.close(); }
   function popup(heading,body){
     clearInterval(otpTimer);
-    modal.classList.remove('recover-modal','recover-complete');
+    modal.classList.remove('recover-modal','recover-complete','history-modal');
     modal.innerHTML=`<div class="modal-head"><h2>${heading}</h2><button type="button" class="close" aria-label="Đóng">×</button></div>${body}`;
     modal.querySelector('.close').onclick=closeModal;
     if(!modal.open) modal.showModal();
@@ -494,9 +558,9 @@
     const productDetail=['qua-tang','cong-thanh-toan'].includes(requested);
     const catalog=['gioi-thieu','san-pham','dich-vu','vien-thong','tin-tuc'].includes(requested)||productDetail;
     document.body.classList.toggle('catalog-page',catalog);
-    state.route=article||productDetail||Object.hasOwn(service,requested)||Object.hasOwn(pages,requested)||Object.hasOwn(profileRoutes,requested)||['thanh-toan','ket-qua'].includes(requested)?requested:'home';
+    state.route=article||productDetail||Object.hasOwn(service,requested)||Object.hasOwn(pages,requested)||Object.hasOwn(profileRoutes,requested)||['thanh-toan','ket-qua','bao-mat-quen'].includes(requested)?requested:'home';
     const key=state.route;
-    document.body.classList.toggle('saved-payment-active',['phuong-thuc','ho-so'].includes(key)&&state.signed);
+    document.body.classList.toggle('saved-payment-active',(Object.hasOwn(profileRoutes,key)||key==='bao-mat-quen')&&state.signed);
     if(previous!==key || !document.querySelector('#app > *')) {
       const footer=document.querySelector('#footer-links');
       footer.open=key==='home'||(catalog&&!(key==='gioi-thieu'&&state.signed));
@@ -525,14 +589,42 @@
       const payment=document.querySelector('#payment');
       if(payment) payment.onsubmit=event=>{event.preventDefault();finish(true);};
     }else if(key==='ket-qua') app.innerHTML=result();
-    else if(Object.hasOwn(profileRoutes,key)){
+    else if(Object.hasOwn(profileRoutes,key)||key==='bao-mat-quen'){
       app.innerHTML=profile(key);
       const recoveryForm=document.querySelector('#profile-recovery');
       if(recoveryForm){
         const phone=recoveryForm.elements.phone;
         const send=recoveryForm.querySelector('[type=submit]');
         phone.oninput=()=>{phone.value=phone.value.replace(/[^0-9]/g,'');send.disabled=!isPhone(phone.value);};
-        recoveryForm.onsubmit=event=>{event.preventDefault();if(!send.disabled) recovery('otp',phone.value,true);};
+        recoveryForm.onsubmit=event=>{event.preventDefault();if(send.disabled) return;
+          if(phone.value!==demoProfilePhone){recoveryForm.querySelector('.error').textContent='Dùng số tài khoản demo 0980000000.';return;}
+          recovery('otp',phone.value,true);};
+      }
+      const security=document.querySelector('#security-form');
+      if(security){
+        const {old,password,repeat}=security.elements;
+        const save=security.querySelector('[type=submit]');
+        const error=security.querySelector('.error');
+        security.oninput=()=>{
+          error.textContent='';
+          save.disabled=!old.value||password.value.length<8||!/[A-Z]/.test(password.value)||!/[a-z]/.test(password.value)||repeat.value!==password.value;
+        };
+        security.onreset=()=>{save.disabled=true;error.textContent='';};
+        for(const toggle of security.querySelectorAll('.recover-eye')) toggle.onclick=()=>{
+          const input=toggle.previousElementSibling;
+          const reveal=input.type==='password';
+          input.type=reveal?'text':'password';
+          toggle.setAttribute('aria-pressed',String(reveal));
+          const label=security.querySelector(`label[for="${input.id}"]`).textContent.trim().replace(/\s*\*$/,'');
+          toggle.setAttribute('aria-label',`${reveal?'Ẩn':'Hiện'} ${label.toLowerCase()}`);
+        };
+        security.onsubmit=event=>{
+          event.preventDefault();
+          if(save.disabled) return;
+          if(old.value!=='Demo1234'){error.textContent='Mật khẩu cũ demo không chính xác.';return;}
+          security.reset();
+          recovery('success',demoProfilePhone,true);
+        };
       }
       const form=document.querySelector('#profile-form');
       if(form){
@@ -612,6 +704,7 @@
       render();
       document.querySelector(`[data-news="${state.newsFilter}"]`)?.focus({preventScroll:true});
     }
+    if(target.hasAttribute('data-history-filters')) openHistoryFilters();
     if(target.dataset.history){state.historyFilter=target.dataset.history;render();}
     if(target.hasAttribute('data-fail')) finish(false);
     if(target.hasAttribute('data-cancel')) popup('Hủy giao dịch?',`<p class="inside">Bạn có thể trở lại chọn dịch vụ hoặc giữ đơn hàng hiện tại.</p><div class="actions">${button('Hủy giao dịch','type="button" data-confirm-cancel','secondary')}${button('Tiếp tục thanh toán','type="button" data-continue')}</div>`);
