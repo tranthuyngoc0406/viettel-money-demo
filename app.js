@@ -414,7 +414,7 @@
       }
     }
     else app.innerHTML=drawPage(key);
-    account.innerHTML=state.signed?`<details class="account-pop"><summary>${key==='phuong-thuc'?'<img class="saved-avatar" src="assets/profile/avatar.webp" alt="Tú Quyên">':demoName}</summary><div class="box"><a href="#ho-so">Hồ sơ cá nhân</a><a href="#lich-su">Lịch sử giao dịch</a>${button('Đăng xuất','data-logout','link')}</div></details>`:button('Đăng nhập','data-login','primary compact');
+    account.innerHTML=state.signed?`<details class="account-pop"><summary aria-label="Menu tài khoản ${demoName}"><img class="account-avatar" src="assets/profile/avatar.webp" alt=""></summary><div class="box"><a href="#ho-so">Hồ sơ cá nhân</a><a href="#lich-su">Lịch sử giao dịch</a>${button('Đăng xuất','data-logout','link')}</div></details>`:button('Đăng nhập','data-login','primary compact');
     for(const el of navigation.querySelectorAll('a')){
       if(el.hash==='#'+key||(key==='vien-thong'&&el.hash==='#dich-vu')||(productDetail&&el.hash==='#san-pham')) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current');
     }
