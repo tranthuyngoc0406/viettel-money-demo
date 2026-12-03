@@ -550,3 +550,45 @@ button.primary:disabled {
 .history-modal .history-filter-form .actions { justify-content: flex-end; }
 .history-modal .history-filter-form legend { margin-bottom: 14px; }
 .profile-subcontent:has(.history-cards) { max-width: 875px; }
+
+@media (max-width: 620px) {
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(84px, 26%);
+    align-items: center;
+    gap: 10px;
+    aspect-ratio: auto;
+    min-height: 0;
+    padding: 0 0 10px;
+    background: #f6f6f6;
+  }
+  .hero video {
+    grid-column: 1 / -1;
+    position: static;
+    display: block;
+    aspect-ratio: 16 / 9;
+    height: auto;
+    object-fit: contain;
+    background: #181a1b;
+  }
+  .hero-controls { width: auto; min-width: 0; margin: 0 0 0 10px; justify-items: center; }
+  .hero-promos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .hero-qr { position: static; width: auto; margin-right: 8px; }
+  #shop.layout, .checkout .layout { grid-template-columns: minmax(0, 1fr); }
+  #shop .box, .checkout .box, .flow.result { min-width: 0; }
+  #shop fieldset { min-inline-size: 0; }
+  #shop input[type=tel], #payment input, #payment select { font-size: 16px; }
+  .checkout-top { flex-wrap: wrap; }
+  .checkout .simulator { min-height: 0; }
+  .checkout .simulator img { height: auto; }
+  :is(.checkout,.result) .filters > button,
+  :is(.checkout,.result) .actions > :is(button,a) {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    padding-inline: 14px;
+  }
+  :is(.checkout,.result,#shop) .row > * { min-width: 0; overflow-wrap: anywhere; }
+}
