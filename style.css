@@ -592,3 +592,18 @@ button.primary:disabled {
   }
   :is(.checkout,.result,#shop) .row > * { min-width: 0; overflow-wrap: anywhere; }
 }
+
+.login-modal .primary, .login-modal .secondary { min-height: 40px; padding-block: 8px; }
+.login-modal .recover-copy { margin-bottom: 20px; }
+.login-modal .recover-copy b { color: inherit; }
+.login-modal:has(.login-alternatives) .recover-copy b { color: var(--red); }
+.login-divider { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 15px 0; font-size: 12px; color: #65696d; }
+.login-divider::before, .login-divider::after { content: ''; width: 60px; height: 1px; background: #aaa; }
+.login-alternatives { display: flex; justify-content: center; gap: 16px; }
+.login-alternatives button { display: grid; justify-items: center; gap: 5px; min-width: 80px; padding: 9px; background: #f6f6f6; color: #181a1b; border: 0; border-radius: 5px; font-size: 12px; font-weight: 700; }
+.login-alternatives button:hover { background: #fff2f4; }
+.login-forgot { text-align: center; margin: 10px 0 17px; }
+.login-forgot .link { text-decoration: none; }
+.login-modal .login-qr { display: block; margin: 25px auto 14px; }
+.login-modal .qr-steps { font-size: 13px; }
+.login-modal input[type=tel], .login-modal input[type=password] { font-size: 16px; }

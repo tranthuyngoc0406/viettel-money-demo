@@ -396,17 +396,17 @@
   function closeModal(){ if(modal.open) modal.close(); }
   function popup(heading,body){
     clearInterval(otpTimer);
-    modal.classList.remove('recover-modal','recover-complete','history-modal');
+    modal.classList.remove('recover-modal','recover-complete','history-modal','login-modal');
     modal.innerHTML=`<div class="modal-head"><h2>${heading}</h2><button type="button" class="close" aria-label="Đóng">×</button></div>${body}`;
     modal.querySelector('.close').onclick=closeModal;
     if(!modal.open) modal.showModal();
   }
   let otpTimer;
   modal.addEventListener('close',()=>clearInterval(otpTimer));
-  function recovery(stage='phone',phone='',fromProfile=false){
+  function recovery(stage='phone',phone='',fromProfile=false,signIn=false){
     clearInterval(otpTimer);
     const titles={phone:'Quên mật khẩu',otp:'Nhập mã xác nhận',password:'Thiết lập mật khẩu',success:'Thiết lập mật khẩu thành công'};
-    const dismiss=()=>fromProfile?closeModal():login('password');
+    const dismiss=()=>fromProfile?closeModal():login('password',phone||demoProfilePhone);
     if(stage==='success'){
       popup(titles.success,`<div class="recover-success"><span aria-hidden="true">✓</span><p>${titles.success}</p></div>${button('Đóng','type="button" data-recover-done','primary full')}`);
       modal.classList.add('recover-modal','recover-complete');
@@ -430,7 +430,7 @@
       <div class="recover-actions">${stage==='phone'?'':button(stage==='otp'?'Hủy':'Bỏ qua','type="button" data-recover-cancel','secondary')}
       ${button(submitLabel,'type="submit" disabled','primary full')}</div></form>`);
     modal.classList.add('recover-modal');
-    modal.querySelector('.recover-back').onclick=()=>(stage==='phone'||(stage==='otp'&&fromProfile))?dismiss():recovery(stage==='otp'?'phone':'otp',phone,fromProfile);
+    modal.querySelector('.recover-back').onclick=()=>signIn?login('otp',phone):(stage==='phone'||(stage==='otp'&&fromProfile))?dismiss():recovery(stage==='otp'?'phone':'otp',phone,fromProfile);
     modal.querySelector('[data-recover-cancel]')?.addEventListener('click',closeModal);
     const form=modal.querySelector('form');
     const submit=form.querySelector('[type=submit]');
@@ -485,6 +485,7 @@
       if(stage==='phone') return recovery('otp',form.elements.phone.value,fromProfile);
       if(stage==='otp'){
         if(form.elements.code.value!=='1234'){error.textContent='Mã OTP không chính xác. Vui lòng thử lại.';return;}
+        if(signIn) return completeLogin();
         return recovery('password',phone,fromProfile);
       }
       recovery('success',phone,fromProfile);
@@ -505,32 +506,66 @@
     showResults();
     input.focus();
   }
-  function login(mode='otp',stage='start'){
-    const choices=[['otp','OTP'],['password','Mật khẩu'],['qr','QR']];
-    const modes=`<div class="filters">${choices.map(([id,label])=>button(label,`type="button" data-mode="${id}" aria-pressed="${mode===id}"`,mode===id?'primary':'secondary')).join('')}</div>`;
-    const phone=select('Số điện thoại mẫu','phone','<option value="">Chọn tài khoản demo</option><option value="demo">Tú Quyên · Tài khoản demo</option>');
-    const sample=(label,name)=>select(label,name,'<option value="">Chọn dữ liệu mẫu</option><option value="valid">Dữ liệu hợp lệ</option><option value="invalid">Dữ liệu không hợp lệ</option>');
-    let fields;
-    if(mode==='qr') fields='<div class="simulator"><img class="login-qr" src="assets/login-qr-icon.svg" width="96" height="96" alt="Biểu tượng quét QR"></div><ol class="qr-steps"><li>Mở ứng dụng <b>Viettel Money</b> trên thiết bị di động.</li><li>Chọn biểu tượng <b>quét QR</b> ở phần dưới màn hình.</li><li>Đặt camera trước mã QR trên màn hình và đợi kết quả.</li></ol>';
-    else if(stage==='verify') fields=sample('Mã OTP mẫu','credential');
-    else if(mode==='password') fields=phone+sample('Mật khẩu mẫu','credential');
-    else fields=phone;
-    popup(mode==='qr'?'Quét mã QR':'Đăng nhập Viettel Money',`${modes}<form id="login-form">${fields}<p class="error" role="status"></p>${button(mode==='qr'?'Xác nhận quét QR mô phỏng':mode==='password'?'Đăng nhập':stage==='verify'?'Xác nhận OTP':'Tiếp tục','type="submit"','primary full')}${mode==='password'?`<p class="center">${button('Quên mật khẩu','type="button" data-recover','link')}</p>`:''}</form>`);
-    for(const el of modal.querySelectorAll('[data-mode]')) el.onclick=()=>login(el.dataset.mode);
-    const recover=modal.querySelector('[data-recover]');
-    if(recover) recover.onclick=()=>recovery();
-    modal.querySelector('form').onsubmit=event=>{
+  function completeLogin(){
+    state.signed=true;
+    closeModal();
+    go('home');
+  }
+  function login(mode='otp',phone=''){
+    const heading={otp:'Đăng nhập',password:'Đăng nhập bằng mật khẩu',qr:'Quét mã QR'}[mode];
+    const back=mode==='otp'?'':'<button class="recover-back" type="button" aria-label="Quay lại">‹</button>';
+    const alternatives=`<p class="login-divider">Hoặc đăng nhập bằng</p><div class="login-alternatives">
+      <button type="button" data-mode="password"><img src="assets/profile/login-lock.svg" alt="">Mật khẩu</button>
+      <button type="button" data-mode="qr"><img src="assets/profile/login-qr.svg" alt="">QR Code</button>
+    </div>`;
+    const start=`<p class="recover-copy">Chào mừng bạn đến <b>Viettel Money</b></p>
+      ${field('Số điện thoại','phone',`type="tel" inputmode="numeric" maxlength="10" placeholder="${demoProfilePhone}" value="${safe(phone)}" autocomplete="off"`)}
+      <p class="error" role="status"></p>${button('Đăng nhập bằng OTP','type="submit" disabled','primary full')}${alternatives}`;
+    const password=`<p class="recover-copy">Số điện thoại <b>${safe(phone)}</b></p>
+      <div class="field"><label for="login-password">Nhập mật khẩu</label><div class="recover-input">
+        <input id="login-password" name="password" type="password" placeholder="Demo1234" autocomplete="off">
+        <button class="recover-eye" type="button" aria-label="Hiện mật khẩu" aria-pressed="false"><img src="assets/profile/eye.svg" alt=""></button>
+      </div></div>
+      <p class="error" role="status"></p><div class="login-forgot">${button('Quên mật khẩu','type="button" data-recover','link')}</div>
+      ${button('Đăng nhập','type="submit" disabled','primary full')}`;
+    const qr=`<p class="recover-copy">Hướng dẫn đăng nhập bằng QR code trên máy tính</p>
+      <ol class="qr-steps"><li>Mở ứng dụng <b>Viettel Money</b> trên thiết bị di động.</li><li>Chọn biểu tượng <b>quét QR</b> ở phần dưới màn hình.</li><li>Đặt camera trước mã QR trên màn hình và đợi kết quả.</li></ol>
+      <img class="login-qr" src="assets/login-qr-icon.svg" width="96" height="96" alt="Biểu tượng quét QR">
+      ${button('Xác nhận quét QR mô phỏng','type="submit"','secondary full')}`;
+    popup(heading,`${back}<form id="login-form">${{otp:start,password,qr}[mode]}</form>`);
+    modal.classList.add('recover-modal','login-modal');
+    const form=modal.querySelector('form');
+    const submit=form.querySelector('[type=submit]');
+    const error=form.querySelector('.error');
+    const input=form.elements.phone||form.elements.password;
+    function update(){
+      if(mode==='otp') input.value=input.value.replace(/[^0-9]/g,'');
+      if(input) submit.disabled=mode==='otp'?!isPhone(input.value):!input.value;
+    }
+    input?.addEventListener('input',()=>{error.textContent='';update();});
+    modal.querySelector('.recover-back')?.addEventListener('click',()=>login('otp',phone));
+    modal.querySelector('[data-recover]')?.addEventListener('click',()=>recovery('phone',phone));
+    for(const alternative of modal.querySelectorAll('[data-mode]')){
+      alternative.onclick=()=>login(alternative.dataset.mode,isPhone(input.value)?input.value:demoProfilePhone);
+    }
+    const eye=form.querySelector('.recover-eye');
+    if(eye) eye.onclick=()=>{
+      const reveal=input.type==='password';
+      input.type=reveal?'text':'password';
+      eye.setAttribute('aria-pressed',String(reveal));
+      eye.setAttribute('aria-label',reveal?'Ẩn mật khẩu':'Hiện mật khẩu');
+    };
+    form.onsubmit=event=>{
       event.preventDefault();
-      const credential=event.currentTarget.elements.credential;
-      if(credential?.value==='invalid'){
-        event.currentTarget.querySelector('.error').textContent='Dữ liệu mẫu không hợp lệ. Vui lòng thử lại.';
+      if(submit.disabled) return;
+      if(mode==='otp') return recovery('otp',input.value,false,true);
+      if(mode==='password'&&input.value!=='Demo1234'){
+        error.textContent='Mật khẩu demo không chính xác. Vui lòng thử lại.';
         return;
       }
-      if(mode==='otp'&&stage==='start') return login(mode,'verify');
-      state.signed=true;
-      closeModal();
-      go('home');
+      completeLogin();
     };
+    update();
   }
   function renderAccount(){
     const {name,avatar}=state.profile;
